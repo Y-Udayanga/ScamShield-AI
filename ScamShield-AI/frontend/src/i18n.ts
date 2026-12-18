@@ -75,6 +75,7 @@ export type UiText = {
   errorRejected: string;
   cooldown: string;
   providerRules: string;
+  providerLimited: string;
   providerClaude: string;
   providerNova: string;
   resetForm: string;
@@ -223,6 +224,7 @@ const en: UiText = {
   errorRejected: "That message or photo could not be checked. Use a PNG or JPG under 2 MB, or type the words.",
   cooldown: "Please wait a few seconds before checking again.",
   providerRules: "Checked with built-in warning rules. No AI model was used.",
+  providerLimited: "The daily AI limit was reached, so this result uses the warning rules only.",
   providerClaude: "Checked with Claude",
   providerNova: "Checked with Amazon Nova",
   resetForm: "Clear and start again",
@@ -323,6 +325,7 @@ const si: UiText = {
   errorRejected: "මෙම පණිවිඩය හෝ පින්තූරය පරීක්ෂා කළ නොහැක. 2 MB ට අඩු PNG හෝ JPG එකක් යොදන්න, නැතහොත් වචන ටයිප් කරන්න.",
   cooldown: "නැවත පරීක්ෂා කිරීමට තත්පර කිහිපයක් රැඳී සිටින්න.",
   providerRules: "ඇතුළත අනතුරු ඇඟවීම් නීතිවලින් පරීක්ෂා කළා. AI ආකෘතියක් භාවිත කළේ නැත.",
+  providerLimited: "දෛනික AI සීමාව ඉක්මවා ඇත. මෙම ප්‍රතිඵලය අනතුරු ඇඟවීම් නීතිවලින් පමණක් සකසා ඇත.",
   providerClaude: "Claude මගින් පරීක්ෂා කළා",
   providerNova: "Amazon Nova මගින් පරීක්ෂා කළා",
   resetForm: "මකා නැවත පටන් ගන්න",
@@ -423,6 +426,7 @@ const ta: UiText = {
   errorRejected: "இந்த செய்தியையோ படத்தையோ சரிபார்க்க முடியவில்லை. 2 MB-க்குக் குறைந்த PNG அல்லது JPG பயன்படுத்தவும், அல்லது சொற்களைத் தட்டச்சு செய்யவும்.",
   cooldown: "மீண்டும் சரிபார்க்க சில வினாடிகள் காத்திருக்கவும்.",
   providerRules: "உள்ளமைந்த எச்சரிக்கை விதிகளால் சரிபார்க்கப்பட்டது. AI மாதிரி பயன்படுத்தப்படவில்லை.",
+  providerLimited: "தினசரி AI வரம்பை எட்டிவிட்டது. இந்த முடிவு எச்சரிக்கை விதிகளால் மட்டும் தயாரிக்கப்பட்டது.",
   providerClaude: "Claude மூலம் சரிபார்க்கப்பட்டது",
   providerNova: "Amazon Nova மூலம் சரிபார்க்கப்பட்டது",
   resetForm: "அழித்து மீண்டும் தொடங்கவும்",

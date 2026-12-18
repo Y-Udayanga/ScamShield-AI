@@ -1,7 +1,7 @@
 import { Camera, FileImage } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { analyzeImage, analyzeText, checkerReachable, ScanError } from "../api.ts";
+import { analyzeImage, analyzeText, serviceStatus, ScanError } from "../api.ts";
 import { LoadingStatus } from "../components/ui.tsx";
 import { usePageCopy } from "../content.ts";
 import { dataUrlBytes, prepareScreenshot } from "../imageFile.ts";
@@ -38,6 +38,7 @@ export default function Check() {
   const [password, setPassword] = useState("");
   const [consent, setConsent] = useState(false);
   const [accessOpen, setAccessOpen] = useState(false);
+  const [demoMode, setDemoMode] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [offline, setOffline] = useState(false);
@@ -72,8 +73,11 @@ export default function Check() {
 
   useEffect(() => {
     const controller = new AbortController();
-    checkerReachable(controller.signal).then((ok) => {
-      if (!controller.signal.aborted) setOffline(!ok);
+    serviceStatus(controller.signal).then((status) => {
+      if (!controller.signal.aborted) {
+        setOffline(!status.ok);
+        setDemoMode(status.demoMode);
+      }
     });
     return () => {
       controller.abort();
@@ -352,6 +356,7 @@ export default function Check() {
               )}
             </div>
           )}
+          {demoMode && (
           <details open={accessOpen} onToggle={(event) => setAccessOpen(event.currentTarget.open)}>
             <summary className="flex min-h-12 cursor-pointer items-center font-bold">{t.access}</summary>
             <label htmlFor={passwordId} className="mt-3 block font-bold">
@@ -359,6 +364,7 @@ export default function Check() {
             </label>
             <input id={passwordId} type="password" autoComplete="off" className="mt-2 min-h-12 w-full max-w-full rounded-xl border border-slate-400 p-3" value={password} onChange={(event) => setPassword(event.target.value)} />
           </details>
+          )}
           <label className="flex min-h-12 items-center gap-3">
             <input type="checkbox" className="size-12 shrink-0" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
             <span className="break-words">{t.privacy}</span>

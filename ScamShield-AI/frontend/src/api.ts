@@ -58,6 +58,7 @@ function asReport(value: unknown): AnalysisReport {
     typeof data.claimed_organization !== "string" ||
     typeof data.requested_action !== "string" ||
     typeof data.extracted_text !== "string" ||
+    typeof data.ai_limited !== "boolean" ||
     !urls ||
     !phrases ||
     !signs ||
@@ -86,6 +87,7 @@ function asReport(value: unknown): AnalysisReport {
     analysis_status: status as AnalysisStatus,
     extraction_uncertain: data.extraction_uncertain,
     extracted_text: data.extracted_text,
+    ai_limited: data.ai_limited,
   };
 }
 
@@ -116,7 +118,7 @@ async function postAnalyze(path: "/api/analyze/text" | "/api/analyze/image", bod
     credentials: base ? "omit" : "same-origin",
     headers: {
       "Content-Type": "application/json",
-      "X-Demo-Password": input.demoPassword,
+      ...(input.demoPassword ? { "X-Demo-Password": input.demoPassword } : {}),
     },
     body: JSON.stringify({ ...body, channel: input.channel, consent: true }),
     signal: input.signal,
@@ -133,12 +135,19 @@ export function analyzeImage(input: AnalyzeInput & { image: string }) {
   return postAnalyze("/api/analyze/image", { image: input.image }, input);
 }
 
-export async function checkerReachable(signal?: AbortSignal): Promise<boolean> {
+export async function serviceStatus(signal?: AbortSignal): Promise<{ ok: boolean; demoMode: boolean }> {
   try {
     const base = apiBase();
     const response = await fetch(apiUrl("/api/health"), { credentials: base ? "omit" : "same-origin", signal });
-    return response.ok;
+    if (!response.ok) return { ok: false, demoMode: false };
+    const data = (await response.json()) as { demo_mode?: unknown };
+    return { ok: true, demoMode: data.demo_mode !== false };
   } catch {
-    return false;
+    return { ok: false, demoMode: false };
   }
+}
+
+export async function checkerReachable(signal?: AbortSignal): Promise<boolean> {
+  const status = await serviceStatus(signal);
+  return status.ok;
 }

@@ -26,6 +26,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
+import quota
 from engine import apply_ai_level, build_report, unavailable_image_report, validate_report
 from providers import (
     attempt_timeout,
@@ -277,14 +278,14 @@ def _provider_label(model):
     return "rules"
 
 
-def analyze(text, image=None, channel="other"):
+def analyze(text, image=None, channel="other", *, allow_ai=True):
     if channel not in CHANNELS:
         channel = "other"
     evidence = bound_evidence(text, MAX_TEXT)
     calls = []
-    if os.getenv("ANTHROPIC_API_KEY"):
+    if allow_ai and os.getenv("ANTHROPIC_API_KEY"):
         calls.append(lambda timeout: claude(evidence, image, channel, timeout))
-    if os.getenv("ENABLE_BEDROCK", "0") == "1":
+    if allow_ai and os.getenv("ENABLE_BEDROCK", "0") == "1":
         lite = prepare_nova_model(os.getenv("BEDROCK_MODEL_ID", DEFAULT_NOVA_LITE), DEFAULT_NOVA_LITE)
         if image:
             # One vision fallback. Nova Micro is text-only and must not see the screenshot.
@@ -365,18 +366,21 @@ def provider_of(model):
     return "bedrock"
 
 
-def hybrid_report(text, image=None, channel="other"):
+def hybrid_report(text, image=None, channel="other", *, allow_ai=True, ai_limited=False):
     """Rules first. Contextual AI may only raise the level, and a failure leaves the rules report."""
     if image:
-        legacy = analyze("", image, channel)
+        legacy = analyze("", image, channel, allow_ai=allow_ai)
         extracted = (legacy.get("extracted_text") or "").strip()
         if not extracted:
-            return unavailable_image_report()
+            report = unavailable_image_report()
+            report["ai_limited"] = bool(ai_limited)
+            validate_report(report)
+            return report
         report = build_report(extracted)
         report["extraction_uncertain"] = bool(legacy.get("ocr_uncertain", True))
         report["extracted_text"] = re.sub(r"(?i)https?://\S+", lambda match: defang(match.group().rstrip(".,);]")), extracted)[:MAX_TEXT]
     else:
-        legacy = analyze(text, None, channel)
+        legacy = analyze(text, None, channel, allow_ai=allow_ai)
         report = build_report(text)
         report["extraction_uncertain"] = False
     report = apply_ai_level(report, legacy.get("risk"))
@@ -388,8 +392,24 @@ def hybrid_report(text, image=None, channel="other"):
         report["analysis_status"] = "rules_only"
         report["analysis_provider"] = "rules"
         report["model_used"] = "rules"
+    report["ai_limited"] = bool(ai_limited) and report["analysis_provider"] == "rules"
     validate_report(report)
     return report
+
+
+def access_gate(client, fingerprint):
+    """Return allow_ai, ai_limited. None means the public request is over its limit."""
+    public = not quota.demo_mode()
+    if public and not quota.allow_public_request(client, fingerprint):
+        return None
+    if not quota.durable_ai_ready():
+        return (False, False) if public else (True, False)
+    decision = quota.reserve_ai(client)
+    if decision == "ok":
+        return True, False
+    if decision == "exhausted":
+        return False, True
+    return False, False
 
 
 def image_dimensions(kind, binary):
@@ -548,19 +568,20 @@ def serve_static(url_path):
 def route(method, path, headers, body, cloud=False, client="local"):
     path = path.split("?", 1)[0]
     if method == "GET" and path == "/api/health":
-        return response(200, {"ok": True, "service": "scamshield"})
+        return response(200, {"ok": True, "service": "scamshield", "demo_mode": quota.demo_mode()})
     if method == "GET" and not path.startswith("/api/"):
         return serve_static(path)
     if method != "POST" or path not in {"/api/scan", "/api/analyze/text", "/api/analyze/image"}:
         return response(404, {"error": "Not found"})
     if not allow_request(str(client)):
         return response(429, {"error": "Please wait a moment before checking another message."})
-    password = os.getenv("DEMO_PASSWORD", "")
-    if cloud and len(password) < 12:
-        return response(503, {"error": "Demo access has not been configured."})
-    provided = headers.get("x-demo-password", "")
-    if password and not access_granted(provided, password):
-        return response(401, {"error": "Incorrect demo access code."})
+    if quota.demo_mode():
+        password = os.getenv("DEMO_PASSWORD", "")
+        if cloud and len(password) < 12:
+            return response(503, {"error": "Demo access has not been configured."})
+        provided = headers.get("x-demo-password", "")
+        if password and not access_granted(provided, password):
+            return response(401, {"error": "Incorrect demo access code."})
     if len(body) > MAX_BODY:
         return response(413, {"error": "Request too large."})
     if not accepts_json(headers):
@@ -573,8 +594,13 @@ def route(method, path, headers, body, cloud=False, client="local"):
         return response(400, {"error": "Invalid message, screenshot or privacy consent. Check the input."})
     if path == "/api/analyze/image" and text:
         return response(400, {"error": "Invalid message, screenshot or privacy consent. Check the input."})
+    fingerprint = hashlib.sha256((text or "").encode() + (image[1] if image else b"")).digest()
+    gate = access_gate(str(client), fingerprint)
+    if gate is None:
+        return response(429, {"error": "Please wait a moment before checking another message."})
+    allow_ai, limited = gate
     if path == "/api/scan":
-        result = analyze(text, image, channel)
+        result = analyze(text, image, channel, allow_ai=allow_ai)
         log(
             "scan_complete",
             risk=result["risk"],
@@ -590,7 +616,7 @@ def route(method, path, headers, body, cloud=False, client="local"):
         )
         return response(200, result)
     try:
-        result = hybrid_report("" if path == "/api/analyze/image" else text, image if path == "/api/analyze/image" else None, channel)
+        result = hybrid_report("" if path == "/api/analyze/image" else text, image if path == "/api/analyze/image" else None, channel, allow_ai=allow_ai, ai_limited=limited)
     except ValueError:
         return response(500, {"error": "Analysis could not be completed."})
     log(

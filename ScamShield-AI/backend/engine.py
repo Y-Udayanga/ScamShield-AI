@@ -30,6 +30,7 @@ REPORT_KEYS = (
     "analysis_status",
     "extraction_uncertain",
     "extracted_text",
+    "ai_limited",
 )
 
 # Visible host only. These names are never passed to a network API.
@@ -493,6 +494,7 @@ def build_report(text):
         "analysis_status": "rules_only",
         "extraction_uncertain": False,
         "extracted_text": "",
+        "ai_limited": False,
     }
     validate_report(report)
     return report
@@ -524,6 +526,7 @@ def unavailable_image_report():
         "analysis_status": "image_unavailable",
         "extraction_uncertain": True,
         "extracted_text": "",
+        "ai_limited": False,
     }
     validate_report(report)
     return report
@@ -565,7 +568,7 @@ def validate_report(report):
         raise ValueError("Analysis report schema is invalid.")
     if report["analysis_provider"] not in PROVIDERS or report["analysis_status"] not in STATUSES:
         raise ValueError("Analysis report schema is invalid.")
-    if not isinstance(report["extraction_uncertain"], bool):
+    if not isinstance(report["extraction_uncertain"], bool) or not isinstance(report["ai_limited"], bool):
         raise ValueError("Analysis report schema is invalid.")
     for key in (
         "claimed_organization",

@@ -41,6 +41,7 @@ export type AnalysisReport = {
   analysis_status: AnalysisStatus;
   extraction_uncertain: boolean;
   extracted_text: string;
+  ai_limited: boolean;
 };
 
 export function riskKey(level: RiskLevel): Risk {

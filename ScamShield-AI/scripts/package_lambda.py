@@ -11,7 +11,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 DIST = ROOT / "frontend" / "dist"
 OUTPUT = ROOT / "deployment" / "ScamShield-Lambda.zip"
-MODULES = ("app.py", "engine.py", "providers.py")
+MODULES = ("app.py", "engine.py", "providers.py", "quota.py")
 FORBIDDEN = (".env", "node_modules", ".git", ".venv", "venv", "__pycache__")
 LIMIT = 50 * 1024 * 1024
 

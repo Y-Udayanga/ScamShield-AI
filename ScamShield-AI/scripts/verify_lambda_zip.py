@@ -82,7 +82,7 @@ def main():
         bad_slash = [name for name in names if "\\" in name]
         if bad_slash:
             raise SystemExit("Zip entries use backslashes: " + ", ".join(bad_slash[:5]))
-        required = ["app.py", "engine.py", "providers.py", "dist/index.html"]
+        required = ["app.py", "engine.py", "providers.py", "quota.py", "dist/index.html"]
         missing = [name for name in required if name not in names]
         if missing:
             raise SystemExit("Missing zip entries: " + ", ".join(missing))
@@ -122,7 +122,7 @@ def main():
 
             health = app.lambda_handler(event("GET", "/api/health"), None)
             health_body = json.loads(health["body"])
-            checks.append(("GET /api/health", health["statusCode"] == 200 and health_body == {"ok": True, "service": "scamshield"} and "key" not in health["body"].lower()))
+            checks.append(("GET /api/health", health["statusCode"] == 200 and health_body == {"ok": True, "service": "scamshield", "demo_mode": True} and "key" not in health["body"].lower() and "password" not in health["body"].lower()))
 
             blocked = app.lambda_handler(event("GET", "/%252e%252e/app.py"), None)
             checks.append(("traversal", blocked["statusCode"] == 404 and "ANTHROPIC" not in blocked["body"]))

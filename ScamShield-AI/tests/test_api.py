@@ -51,7 +51,7 @@ class ApiTests(unittest.TestCase):
     def test_health_hides_secrets(self):
         status, headers, raw = self.request("GET", "/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(json.loads(raw), {"ok": True, "service": "scamshield"})
+        self.assertEqual(json.loads(raw), {"ok": True, "service": "scamshield", "demo_mode": True})
         joined = " ".join(headers).lower()
         self.assertNotIn("access-control-allow-origin", joined)
         self.assertIn("Content-Security-Policy", headers)

@@ -16,7 +16,10 @@ const tone: Record<Risk, string> = {
   inconclusive: "border-navy bg-white text-ink",
 };
 
-function providerText(result: AnalysisReport, labels: { rules: string; claude: string; nova: string; noImage: string; uncertain: string }) {
+function providerText(result: AnalysisReport, labels: { rules: string; limited: string; claude: string; nova: string; noImage: string; uncertain: string }) {
+  if (result.ai_limited) {
+    return result.analysis_status === "image_unavailable" ? `${labels.limited} ${labels.noImage}` : labels.limited;
+  }
   const base =
     result.analysis_status === "image_unavailable"
       ? labels.noImage
@@ -67,7 +70,7 @@ export default function ResultCard({
         </div>
         <p className="mt-4 inline-flex max-w-full rounded-xl bg-white px-3 py-2 font-bold break-words">{category}</p>
         <p className="mt-3 break-words">{summary}</p>
-        <p className="mt-2 break-words">{providerText(result, { rules: t.providerRules, claude: t.providerClaude, nova: t.providerNova, noImage: t.noImage, uncertain: t.uncertain })}</p>
+        <p className="mt-2 break-words">{providerText(result, { rules: t.providerRules, limited: t.providerLimited, claude: t.providerClaude, nova: t.providerNova, noImage: t.noImage, uncertain: t.uncertain })}</p>
         {result.analysis_status !== "image_unavailable" && (
           <div className={`mt-4 ${risk === "critical" || risk === "high" ? "risk-hot" : risk === "medium" ? "risk-warm" : "risk-calm"}`}>
             <p className="font-bold">{`${copy.scoreHint}: ${result.risk_score}/100`}</p>
