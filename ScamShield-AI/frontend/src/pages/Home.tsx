@@ -10,15 +10,11 @@ export default function Home() {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <section className="rounded-3xl bg-navy px-4 py-8 text-white sm:px-8 sm:py-10">
+      <section className="-mx-3 rounded-b-3xl bg-navy px-4 pb-6 pt-2 text-white sm:mx-0 sm:rounded-3xl sm:px-8 sm:py-10">
         <p className="text-base font-extrabold tracking-wide text-mint">{t.tag}</p>
-        <h1 className="mt-3 max-w-3xl text-4xl font-extrabold leading-tight break-words sm:text-5xl">{t.hero}</h1>
-        <p className="mt-4 max-w-2xl text-xl font-bold leading-snug break-words">{copy.tagline}</p>
-        <p className="mt-3 max-w-2xl text-lg break-words text-white">{t.intro}</p>
-        <p className="mt-4 max-w-2xl rounded-2xl border-l-4 border-teal bg-white/10 px-4 py-3 text-lg break-words">
-          <strong>{t.stop}</strong> {t.stopdesc}
-        </p>
-        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+        <h1 className="mt-2 max-w-3xl text-4xl font-extrabold leading-tight break-words sm:text-5xl">{t.hero}</h1>
+        <p className="mt-3 max-w-2xl text-xl font-bold leading-snug break-words">{copy.tagline}</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <Link to="/check?mode=text" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl bg-teal px-4 text-center text-lg font-bold text-white no-underline">
             <FileText aria-hidden="true" />
             {copy.checkMessage}
@@ -28,10 +24,14 @@ export default function Home() {
             {copy.uploadShot}
           </Link>
         </div>
-        <Link to="/recover" className="mt-4 inline-flex min-h-14 items-center font-bold text-white underline">
+        <p className="mt-4 max-w-2xl rounded-2xl border-l-4 border-teal bg-white/10 px-4 py-3 text-lg break-words">
+          <strong>{t.stop}</strong> {t.stopdesc}
+        </p>
+        <p className="mt-4 max-w-2xl text-lg break-words text-white">{t.intro}</p>
+        <Link to="/recover" className="mt-3 inline-flex min-h-12 items-center font-bold text-white underline">
           {lang === "si" ? "දැනටමත් යමක් සිදු වුණාද? ආපසු ලබා ගැනීමේ පියවර" : "Something already happened? Recovery steps"}
         </Link>
-        <p className="mt-5 max-w-2xl text-base break-words text-white">
+        <p className="mt-3 max-w-2xl text-base break-words text-white">
           {copy.privacyShort}{" "}
           <Link to="/about#privacy" className="inline-flex min-h-12 items-center font-bold text-white underline">
             {copy.privacyMore}

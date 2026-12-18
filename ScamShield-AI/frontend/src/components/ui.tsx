@@ -33,13 +33,13 @@ export function LanguageSwitch() {
   ];
 
   return (
-    <div className="flex rounded-2xl bg-white p-1" role="group" aria-label={t.switchLanguage}>
+    <div className="flex w-full min-w-0 rounded-2xl bg-white p-1 sm:w-auto" role="group" aria-label={t.switchLanguage}>
       {options.map((option) => (
         <button
           key={option.id}
           type="button"
           aria-pressed={current === option.id}
-          className={`min-h-12 rounded-xl px-3 font-bold ${current === option.id ? "bg-navy text-white" : "bg-white text-navy"}`}
+          className={`min-h-12 min-w-0 flex-1 whitespace-nowrap rounded-xl px-2 font-bold sm:flex-none sm:px-3 ${current === option.id ? "bg-navy text-white" : "bg-white text-navy"}`}
           onClick={() => setLang(option.id)}
         >
           {option.label}
@@ -59,7 +59,7 @@ export function TextSizeButton() {
   }
 
   return (
-    <div className="flex items-center rounded-2xl bg-white p-1" role="group" aria-label={t.largerText}>
+    <div className="flex shrink-0 items-center rounded-2xl bg-white p-1" role="group" aria-label={t.largerText}>
       <button
         type="button"
         className="grid h-12 w-12 place-items-center rounded-xl text-xl font-bold text-navy disabled:opacity-40"

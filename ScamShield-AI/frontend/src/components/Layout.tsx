@@ -55,22 +55,24 @@ export default function Layout() {
         {t.skip}
       </a>
       <header className="sticky top-0 z-10 bg-navy pt-[env(safe-area-inset-top)] text-white">
-        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-3 px-3 py-3 sm:px-4">
+        <div className="mx-auto grid w-full max-w-5xl gap-2 px-3 py-3 sm:flex sm:items-center sm:justify-between sm:px-4">
           <NavLink to="/" className="flex min-w-0 items-center gap-3 font-extrabold text-white no-underline">
             <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-teal text-white" aria-hidden="true">
               <ShieldCheck />
             </span>
-            <span className="min-w-0">
+            <span className="min-w-0 leading-tight">
               ScamShield AI
               <small className="block text-base font-bold text-mint">Sri Lanka</small>
             </span>
           </NavLink>
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
             <LanguageSwitch />
-            <TextSizeButton />
+            <div className="flex justify-center sm:justify-start">
+              <TextSizeButton />
+            </div>
           </div>
         </div>
-        <nav className="mx-auto grid w-full max-w-5xl grid-cols-2 gap-2 px-3 pb-4 min-[380px]:grid-cols-3 sm:grid-cols-5 sm:px-4" aria-label="Main">
+        <nav className="mx-auto grid w-full max-w-5xl grid-cols-2 gap-2 px-3 pb-3 sm:grid-cols-5 sm:px-4" aria-label="Main">
           {links.map((link) => {
             const Icon = link.icon;
             return (
@@ -80,13 +82,13 @@ export default function Layout() {
               </NavLink>
             );
           })}
-          <NavLink to="/about" className={navClass}>
+          <NavLink to="/about" className={(state) => `${navClass(state)} col-span-2 sm:col-span-1`}>
             <Info aria-hidden="true" size={18} className="shrink-0" />
             <span className="min-w-0">{copy.aboutNav}</span>
           </NavLink>
         </nav>
       </header>
-      <main id="content" className="mx-auto w-full max-w-5xl px-3 py-6 sm:px-4 sm:py-8">
+      <main id="content" className="mx-auto w-full max-w-5xl px-3 pb-8 pt-0 sm:px-4 sm:py-8">
         <CheckerNotice />
         <Outlet />
       </main>

@@ -9,7 +9,7 @@
         "dynamodb:PutItem",
         "dynamodb:TransactWriteItems"
       ],
-      "Resource": "arn:aws:dynamodb:us-east-1:ACCOUNT_ID:table/ScamShieldQuota"
+      "Resource": "arn:aws:dynamodb:us-east-1:888503972397:table/ScamShieldQuota"
     }
   ]
 }
