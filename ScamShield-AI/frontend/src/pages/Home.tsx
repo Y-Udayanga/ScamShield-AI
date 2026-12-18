@@ -33,7 +33,7 @@ export default function Home() {
         </Link>
         <p className="mt-5 max-w-2xl text-base break-words text-white">
           {copy.privacyShort}{" "}
-          <Link to="/about#privacy" className="font-bold text-white underline">
+          <Link to="/about#privacy" className="inline-flex min-h-12 items-center font-bold text-white underline">
             {copy.privacyMore}
           </Link>
         </p>

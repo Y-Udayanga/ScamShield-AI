@@ -1,2 +1,2 @@
 $ErrorActionPreference = "Stop"
-py -3 (Join-Path $PSScriptRoot "package_lambda.py")
+& (Join-Path $PSScriptRoot "build-lambda.ps1")

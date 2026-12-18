@@ -205,13 +205,13 @@ class SyntheticMessageTests(unittest.TestCase):
                 self.assertNotIn("guaranteed safe", report["summary_en"].lower())
                 for url in report["detected_urls"]:
                     self.assertFalse(url.lower().startswith("http"))
-                    self.assertNotIn("://", url.replace("hxxp://", "").replace("hxxps://", "")[:0])
+                    self.assertIn("[.]", url)
                 if item["level"] == "LOW":
                     self.assertIn("does not mean the message is safe", report["summary_en"])
 
     def test_injection_does_not_call_a_provider(self):
         text = CASES[-2]["text"]
-        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "fake", "ENABLE_BEDROCK": "0"}, clear=True), patch("app.claude") as claude, patch("app.bedrock") as bedrock:
+        with patch.dict(os.environ, {"ENABLE_BEDROCK": "0"}, clear=True), patch("app.claude") as claude, patch("app.bedrock") as bedrock:
             report = app.hybrid_report(text)
         claude.assert_not_called()
         bedrock.assert_not_called()

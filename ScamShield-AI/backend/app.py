@@ -109,8 +109,10 @@ CONTENT_TYPES = {
     ".ico": "image/x-icon",
     ".woff": "font/woff",
     ".woff2": "font/woff2",
+    ".ttf": "font/ttf",
+    ".otf": "font/otf",
 }
-BINARY_EXT = {".png", ".jpg", ".jpeg", ".webp", ".ico", ".woff", ".woff2"}
+BINARY_EXT = {".png", ".jpg", ".jpeg", ".webp", ".ico", ".woff", ".woff2", ".ttf", ".otf"}
 HEADERS = {
     "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff",
@@ -134,11 +136,10 @@ def discover_static_root():
     override = os.getenv("STATIC_ROOT")
     if override:
         return Path(override)
-    packaged = ROOT / "static"
-    built = ROOT.parent / "frontend" / "dist"
-    if (packaged / "index.html").is_file():
-        return packaged
-    return built
+    for candidate in (ROOT / "dist", ROOT / "static", ROOT.parent / "frontend" / "dist"):
+        if (candidate / "index.html").is_file():
+            return candidate
+    return ROOT / "dist"
 
 
 STATIC_ROOT = discover_static_root()
@@ -618,9 +619,13 @@ def lambda_handler(event, context):
             body = b""
     except (ValueError, TypeError):
         return response(400, {"error": "Invalid request."})
-    http = event.get("requestContext", {}).get("http", {})
-    method = http.get("method", "GET")
+    http = event.get("requestContext", {}).get("http", {}) if isinstance(event.get("requestContext"), dict) else {}
+    if not isinstance(http, dict):
+        http = {}
+    method = str(http.get("method") or event.get("httpMethod") or "GET").upper()
     path = event.get("rawPath") or event.get("path") or "/"
+    if not isinstance(path, str) or not path.startswith("/"):
+        path = "/"
     return route(method, path, header_map(event.get("headers")), body, True, http.get("sourceIp", "lambda"))
 
 
