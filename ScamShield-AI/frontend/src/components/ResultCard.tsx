@@ -64,7 +64,7 @@ export default function ResultCard({
   return (
     <article ref={sectionRef} tabIndex={-1} aria-live="polite" className="grid min-w-0 gap-4 outline-none">
       <section className={`rounded-3xl border-t-8 border p-4 sm:p-5 ${tone[result.risk]}`}>
-        <p className="text-sm font-extrabold tracking-wide">{t.assessment}</p>
+        <p className="text-base font-extrabold tracking-wide">{t.assessment}</p>
         <div className="mt-3 flex items-start gap-3">
           <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white" aria-hidden="true">
             {result.risk === "low" ? <ShieldCheck className="text-teal" /> : result.risk === "medium" ? <ShieldAlert className="text-amber-700" /> : result.risk === "inconclusive" ? <CircleHelp className="text-navy" /> : <ShieldAlert className="text-red-800" />}

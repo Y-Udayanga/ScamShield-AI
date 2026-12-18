@@ -40,7 +40,7 @@ export default function Layout() {
             </span>
             <span className="min-w-0">
               ScamShield AI
-              <small className="block text-sm font-bold text-teal">Sri Lanka</small>
+              <small className="block text-base font-bold text-mint">Sri Lanka</small>
             </span>
           </NavLink>
           <div className="flex flex-wrap items-center gap-2">

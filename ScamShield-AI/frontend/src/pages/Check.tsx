@@ -2,6 +2,7 @@ import { Camera, FileImage } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { checkerReachable, ScanError, scanMessage } from "../api.ts";
+import { LoadingStatus } from "../components/ui.tsx";
 import { usePageCopy } from "../content.ts";
 import { useI18n } from "../i18n.ts";
 import type { Channel } from "../types.ts";
@@ -34,6 +35,7 @@ export default function Check() {
   const fileId = useId();
   const cameraId = useId();
   const passwordId = useId();
+  const errorId = useId();
   const messageRef = useRef<HTMLTextAreaElement>(null);
   const generation = useRef(0);
   const draft = (location.state as { draft?: string } | null)?.draft ?? "";
@@ -119,18 +121,14 @@ export default function Check() {
             {t.offline}
           </p>
         )}
-        {busy && (
-          <p role="status" className="mt-3 rounded-xl bg-mist px-3 py-3 font-bold break-words text-navy">
-            {copy.checking}
-          </p>
-        )}
+        {busy && <LoadingStatus label={copy.checking} />}
         <form className="mt-4 grid gap-4" onSubmit={onSubmit} aria-busy={busy}>
           <fieldset>
             <legend className="font-bold">{t.channel}</legend>
             <div className="mt-2 grid gap-2 sm:grid-cols-3">
               {channels.map(([item, label]) => (
                 <label key={item} className={`flex min-h-12 min-w-0 items-center gap-3 rounded-xl border px-3 font-bold ${channel === item ? "border-teal bg-mist" : "border-line bg-white"}`}>
-                  <input type="radio" name="channel" value={item} checked={channel === item} onChange={() => setChannel(item)} className="h-6 w-6 shrink-0" />
+                  <input type="radio" name="channel" value={item} checked={channel === item} onChange={() => setChannel(item)} className="size-12 shrink-0" />
                   <span className="break-words">{label}</span>
                 </label>
               ))}
@@ -157,6 +155,7 @@ export default function Check() {
                 value={message}
                 placeholder={t.placeholder}
                 aria-invalid={Boolean(error)}
+                aria-describedby={error ? errorId : undefined}
                 onChange={(event) => setMessage(event.target.value)}
               />
               <div className="mt-3">
@@ -197,21 +196,21 @@ export default function Check() {
             </div>
           )}
           <details open={accessOpen} onToggle={(event) => setAccessOpen(event.currentTarget.open)}>
-            <summary className="cursor-pointer font-bold">{t.access}</summary>
+            <summary className="flex min-h-12 cursor-pointer items-center font-bold">{t.access}</summary>
             <label htmlFor={passwordId} className="mt-3 block font-bold">
               {t.code}
             </label>
-            <input id={passwordId} type="password" autoComplete="off" className="mt-2 w-full max-w-full rounded-xl border border-slate-400 p-3" value={password} onChange={(event) => setPassword(event.target.value)} />
+            <input id={passwordId} type="password" autoComplete="off" className="mt-2 min-h-12 w-full max-w-full rounded-xl border border-slate-400 p-3" value={password} onChange={(event) => setPassword(event.target.value)} />
           </details>
-          <label className="flex items-start gap-3">
-            <input type="checkbox" className="mt-1 h-7 w-7 shrink-0" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+          <label className="flex min-h-12 items-center gap-3">
+            <input type="checkbox" className="size-12 shrink-0" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
             <span className="break-words">{t.privacy}</span>
           </label>
-          <button type="submit" disabled={busy} className="min-h-14 rounded-2xl bg-teal px-4 text-lg font-bold text-white disabled:opacity-70">
+          <button type="submit" disabled={busy} aria-busy={busy} className="min-h-14 rounded-2xl bg-teal px-4 text-lg font-bold text-white disabled:opacity-70">
             {busy ? t.busy : t.check}
           </button>
           {error && (
-            <p role="alert" className="font-bold break-words text-red-800">
+            <p id={errorId} role="alert" className="font-bold break-words text-red-800">
               {error}
             </p>
           )}

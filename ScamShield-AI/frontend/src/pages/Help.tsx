@@ -45,7 +45,7 @@ export default function Help() {
             </li>
           ))}
         </ul>
-        <a className="mt-4 inline-flex min-h-14 items-center font-bold break-words text-teal" href="https://www.cert.gov.lk/report_incident" target="_blank" rel="noopener noreferrer">
+        <a className="mt-4 inline-flex min-h-14 items-center font-bold break-words text-teal-dark" href="https://www.cert.gov.lk/report_incident" target="_blank" rel="noopener noreferrer">
           {t.report}
         </a>
       </section>

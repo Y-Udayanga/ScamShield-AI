@@ -82,13 +82,20 @@ export type UiText = {
   offline: string;
   switchLanguage: string;
   largerText: string;
+  smallerText: string;
+  textSizeValue: string;
 };
+
+export const FONT_SIZES = [18, 20, 22, 24] as const;
+export type FontSize = (typeof FONT_SIZES)[number];
 
 export type I18nValue = {
   lang: Lang;
   setLang: (lang: Lang) => void;
   large: boolean;
   setLarge: (large: boolean) => void;
+  fontSize: FontSize;
+  setFontSize: (size: FontSize) => void;
   t: UiText;
 };
 
@@ -113,11 +120,18 @@ export function storedLang(): Lang {
 }
 
 export function storedLarge(): boolean {
+  return storedFontSize() > 18;
+}
+
+export function storedFontSize(): FontSize {
   try {
-    return localStorage.getItem("scamshield-large") === "1";
+    const saved = Number(localStorage.getItem("scamshield-font-size"));
+    if (FONT_SIZES.includes(saved as FontSize)) return saved as FontSize;
+    if (localStorage.getItem("scamshield-large") === "1") return 22;
   } catch {
-    return false;
+    /* storage can be blocked */
   }
+  return 18;
 }
 
 const en: UiText = {
@@ -160,7 +174,7 @@ const en: UiText = {
   check: "Check my message",
   busy: "Checking…",
   three: "Three simple rules",
-  r1: "Do not click unfamiliar links.",
+  r1: "Do not click the link.",
   r2: "Do not share secret codes or banking details.",
   r3: "Call the real organization using a number you already trust.",
   already: "Already shared details?",
@@ -199,6 +213,8 @@ const en: UiText = {
   offline: "The checker could not be reached. Wait a moment and try again.",
   switchLanguage: "Switch language",
   largerText: "Larger text",
+  smallerText: "Smaller text",
+  textSizeValue: "Text size",
 };
 
 const si: UiText = {
@@ -241,7 +257,7 @@ const si: UiText = {
   check: "පණිවිඩය පරීක්ෂා කරන්න",
   busy: "පරීක්ෂා කරමින්…",
   three: "සරල ආරක්ෂක නීති තුනක්",
-  r1: "නාඳුනන ලින්ක් ඔබන්න එපා.",
+  r1: "මෙම සබැඳිය ඔබන්න එපා.",
   r2: "රහස් අංක හෝ බැංකු තොරතුරු දෙන්න එපා.",
   r3: "විශ්වාස කරන නිල අංකයක් භාවිත කර අදාළ ආයතනය අමතන්න.",
   already: "දැනටමත් තොරතුරු ලබා දුන්නාද?",
@@ -254,7 +270,7 @@ const si: UiText = {
   ocr: "පින්තූරයෙන් කියවූ වචන",
   review: "ප්‍රතිඵලය විශ්වාස කිරීමට පෙර වැරදි තිබේද බලන්න.",
   edit: "නිවැරදි කර නැවත පරීක්ෂා කරන්න",
-  next: "දැන් කළ යුත්තේ කුමක්ද?",
+  next: "ඔබ දැන් කළ යුත්තේ කුමක්ද?",
   share: "ආරක්ෂිත සාරාංශය බෙදා ගන්න",
   again: "තවත් පණිවිඩයක් පරීක්ෂා කරන්න",
   foot: "මෙය අවදානම් පරීක්ෂාවකි. පණිවිඩයක් ආරක්ෂිත බව සහතික නොකරයි. යෙදුම ඇතුළත් කළ පණිවිඩ හෝ පින්තූර ගබඩා කිරීමට සැලසුම් කර නැත.",
@@ -280,6 +296,8 @@ const si: UiText = {
   offline: "පරීක්ෂකය වෙත ළඟා විය නොහැක. මොහොතක් රැඳී නැවත උත්සාහ කරන්න.",
   switchLanguage: "භාෂාව මාරු කරන්න",
   largerText: "විශාල අකුරු",
+  smallerText: "කුඩා අකුරු",
+  textSizeValue: "අකුරු ප්‍රමාණය",
 };
 
 const ta: UiText = {
@@ -322,7 +340,7 @@ const ta: UiText = {
   check: "என் செய்தியைச் சரிபார்க்கவும்",
   busy: "சரிபார்க்கிறது…",
   three: "மூன்று எளிய விதிகள்",
-  r1: "தெரியாத இணைப்புகளை அழுத்த வேண்டாம்.",
+  r1: "இந்த இணைப்பை அழுத்த வேண்டாம்.",
   r2: "ரகசிய குறியீடு அல்லது வங்கி விவரங்களைப் பகிர வேண்டாம்.",
   r3: "நீங்கள் ஏற்கெனவே நம்பும் அதிகாரப்பூர்வ எண்ணில் அந்த அமைப்பை அழைக்கவும்.",
   already: "ஏற்கெனவே விவரங்களைப் பகிர்ந்துவிட்டீர்களா?",
@@ -361,6 +379,8 @@ const ta: UiText = {
   offline: "சரிபார்ப்பை அடைய முடியவில்லை. சிறிது நேரம் காத்திருந்து மீண்டும் முயற்சிக்கவும்.",
   switchLanguage: "மொழியை மாற்றவும்",
   largerText: "பெரிய எழுத்து",
+  smallerText: "சிறிய எழுத்து",
+  textSizeValue: "எழுத்து அளவு",
 };
 
 export const copy: Record<Lang, UiText> = { en, si, ta };
