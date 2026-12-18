@@ -2,7 +2,11 @@
 
 Rules always run on the submitted message. Optional Claude (Anthropic API) or
 Amazon Bedrock may only raise the risk level, never lower it. The server does
-not open links from messages, and it does not write message text to logs.
+not open, expand, or look up links from messages, and it does not write message
+text to logs.
+
+POST /api/scan keeps the existing app contract. POST /api/analyze/text and
+POST /api/analyze/image return the richer rules-plus-context report.
 """
 
 import base64
@@ -17,6 +21,8 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
+
+from engine import apply_ai_level, build_report, unavailable_image_report, validate_report
 
 ROOT = Path(__file__).resolve().parent
 MAX_BODY = 2_900_000
@@ -282,6 +288,41 @@ def analyze(text, image=None, channel="other"):
     return result
 
 
+def provider_of(model):
+    name = (model or "").lower()
+    if name.startswith("claude") or "anthropic" in name:
+        return "anthropic"
+    if name in {"rules", "none", ""}:
+        return "rules"
+    return "bedrock"
+
+
+def hybrid_report(text, image=None, channel="other"):
+    """Rules first. Contextual AI may only raise the level, and a failure leaves the rules report."""
+    if image:
+        legacy = analyze("", image, channel)
+        extracted = (legacy.get("extracted_text") or "").strip()
+        if not extracted:
+            return unavailable_image_report()
+        report = build_report(extracted)
+        report["extraction_uncertain"] = bool(legacy.get("ocr_uncertain", True))
+    else:
+        legacy = analyze(text, None, channel)
+        report = build_report(text)
+        report["extraction_uncertain"] = False
+    report = apply_ai_level(report, legacy.get("risk"))
+    if legacy.get("status") == "ai":
+        report["analysis_status"] = "hybrid"
+        report["model_used"] = legacy.get("model") or "rules"
+        report["analysis_provider"] = provider_of(report["model_used"])
+    else:
+        report["analysis_status"] = "rules_only"
+        report["analysis_provider"] = "rules"
+        report["model_used"] = "rules"
+    validate_report(report)
+    return report
+
+
 def parse_scan(data):
     if not isinstance(data, dict) or data.get("consent") is not True:
         raise ValueError("Please confirm privacy consent.")
@@ -390,7 +431,7 @@ def route(method, path, headers, body, cloud=False):
         return response(200, {"ok": True, "service": "scamshield"})
     if method == "GET" and not path.startswith("/api/"):
         return serve_static(path)
-    if method != "POST" or path != "/api/scan":
+    if method != "POST" or path not in {"/api/scan", "/api/analyze/text", "/api/analyze/image"}:
         return response(404, {"error": "Not found"})
     password = os.getenv("DEMO_PASSWORD", "")
     if cloud and len(password) < 12:
@@ -404,15 +445,37 @@ def route(method, path, headers, body, cloud=False):
         text, image, channel = parse_scan(json.loads(body))
     except (ValueError, TypeError, UnicodeError, json.JSONDecodeError):
         return response(400, {"error": "Invalid message, screenshot or privacy consent. Check the input."})
-    result = analyze(text, image, channel)
+    if path == "/api/analyze/text" and image:
+        return response(400, {"error": "Invalid message, screenshot or privacy consent. Check the input."})
+    if path == "/api/analyze/image" and text:
+        return response(400, {"error": "Invalid message, screenshot or privacy consent. Check the input."})
+    if path == "/api/scan":
+        result = analyze(text, image, channel)
+        log(
+            "scan_complete",
+            risk=result["risk"],
+            score=result["score"],
+            category=result["category"],
+            status=result["status"],
+            model=result["model"],
+            attempts=result["attempts"],
+            text_chars=len(text),
+            has_image=bool(image),
+            channel=channel,
+        )
+        return response(200, result)
+    try:
+        result = hybrid_report("" if path == "/api/analyze/image" else text, image if path == "/api/analyze/image" else None, channel)
+    except ValueError:
+        return response(500, {"error": "Analysis could not be completed."})
     log(
-        "scan_complete",
-        risk=result["risk"],
-        score=result["score"],
-        category=result["category"],
-        status=result["status"],
-        model=result["model"],
-        attempts=result["attempts"],
+        "analyze_complete",
+        risk=result["risk_level"],
+        score=result["risk_score"],
+        category=result["scam_category"],
+        status=result["analysis_status"],
+        model=result["model_used"],
+        provider=result["analysis_provider"],
         text_chars=len(text),
         has_image=bool(image),
         channel=channel,
