@@ -1,5 +1,7 @@
+import { useEffect, useState } from "react";
 import { BookOpen, House, Info, LifeBuoy, ShieldCheck, ShieldPlus } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
+import { checkerReachable } from "../api.ts";
 import { usePageCopy } from "../content.ts";
 import { useI18n } from "../i18n.ts";
 import { LanguageSwitch, TextSizeButton } from "./ui.tsx";
@@ -15,6 +17,26 @@ function navClass({ isActive }: { isActive: boolean }) {
   return `inline-flex min-h-12 min-w-0 items-center justify-center gap-2 rounded-xl border px-2 text-center text-base font-bold leading-tight break-words ${
     isActive ? "border-teal bg-teal text-white" : "border-white/20 bg-white/10 text-white"
   }`;
+}
+
+function CheckerNotice() {
+  const { t } = useI18n();
+  const [offline, setOffline] = useState(false);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    checkerReachable(controller.signal).then((ok) => {
+      if (!controller.signal.aborted) setOffline(!ok);
+    });
+    return () => controller.abort();
+  }, []);
+
+  if (!offline) return null;
+  return (
+    <p role="status" className="mb-4 rounded-2xl border border-amber-700 bg-amber-50 px-4 py-3 font-bold break-words text-amber-950">
+      {t.offline}
+    </p>
+  );
 }
 
 export default function Layout() {
@@ -65,6 +87,7 @@ export default function Layout() {
         </nav>
       </header>
       <main id="content" className="mx-auto w-full max-w-5xl px-3 py-6 sm:px-4 sm:py-8">
+        <CheckerNotice />
         <Outlet />
       </main>
       <footer className="mx-auto w-full max-w-5xl px-3 pb-10 text-center text-base break-words text-slate-700 sm:px-4">

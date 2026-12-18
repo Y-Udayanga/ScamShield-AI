@@ -1,5 +1,7 @@
 import { KeyRound, Landmark, Link2, Phone, Wallet } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import { Link } from "react-router-dom";
+import OfficialLinks from "../components/OfficialLinks.tsx";
 import { usePageCopy } from "../content.ts";
 import { PageTitle } from "../components/ui.tsx";
 import { useI18n } from "../i18n.ts";
@@ -7,12 +9,15 @@ import { useI18n } from "../i18n.ts";
 const situationIcons: LucideIcon[] = [Link2, Landmark, KeyRound, Wallet];
 
 export default function Help() {
-  const { t } = useI18n();
+  const { lang } = useI18n();
   const copy = usePageCopy();
 
   return (
     <div className="grid min-w-0 gap-4">
       <PageTitle title={copy.emergencyTitle} text={copy.emergencyIntro} />
+      <Link to="/recover" className="inline-flex min-h-14 items-center justify-center rounded-2xl bg-red-800 px-4 text-center text-lg font-bold text-white no-underline">
+        {lang === "si" ? "මට සිදු වූ දේ තෝරන්න" : "Choose what already happened"}
+      </Link>
       {copy.situations.map((situation, index) => {
         const Icon = situationIcons[index] ?? Phone;
         return (
@@ -45,9 +50,7 @@ export default function Help() {
             </li>
           ))}
         </ul>
-        <a className="mt-4 inline-flex min-h-14 items-center font-bold break-words text-teal-dark" href="https://www.cert.gov.lk/report_incident" target="_blank" rel="noopener noreferrer">
-          {t.report}
-        </a>
+        <OfficialLinks lang={lang} />
       </section>
     </div>
   );

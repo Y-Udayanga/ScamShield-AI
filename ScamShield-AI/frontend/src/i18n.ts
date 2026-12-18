@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { Category, Risk } from "./types.ts";
+import type { Risk, ScamCategory } from "./types.ts";
 
 export type Lang = "en" | "si" | "ta";
 
@@ -242,7 +242,7 @@ const en: UiText = {
   emergency: "Who to call",
   emergencyBody: "For an emergency, call the police on 119. For your bank, use the number printed on your card or on a statement you already have. Do not call a number that arrived inside the suspicious message.",
   certNote: "Cyber incidents can be reported to Sri Lanka CERT.",
-  offline: "The checker could not be reached. Wait a moment and try again.",
+  offline: "Message checking is not connected on this site yet. You can still read the guides. This page will not invent a result.",
   switchLanguage: "Switch language",
   largerText: "Larger text",
   smallerText: "Smaller text",
@@ -341,7 +341,7 @@ const si: UiText = {
   emergency: "අමතන්නේ කාවද?",
   emergencyBody: "හදිසි අවස්ථාවක පොලිසියට 119 අමතන්න. බැංකුවට, කාඩ්පතේ හෝ ඔබ දැනටමත් තබා ඇති ලිපියක ඇති නිල අංකය භාවිත කරන්න. සැක සහිත පණිවිඩයේ ඇති අංකය අමතන්න එපා.",
   certNote: "සයිබර් සිදුවීම් Sri Lanka CERT වෙත වාර්තා කළ හැක.",
-  offline: "පරීක්ෂකය වෙත ළඟා විය නොහැක. මොහොතක් රැඳී නැවත උත්සාහ කරන්න.",
+  offline: "මෙම වෙබ් අඩවියේ පණිවිඩ පරීක්ෂාව තවම සම්බන්ධ කර නැත. උපදෙස් කියවිය හැක. මෙම පිටුව ප්‍රතිඵලයක් ගොතන්නේ නැත.",
   switchLanguage: "භාෂාව මාරු කරන්න",
   largerText: "විශාල අකුරු",
   smallerText: "කුඩා අකුරු",
@@ -440,7 +440,7 @@ const ta: UiText = {
   emergency: "யாரை அழைப்பது",
   emergencyBody: "அவசரத்துக்கு காவல்துறையை 119-ல் அழைக்கவும். வங்கிக்கு, உங்கள் அட்டையில் அல்லது ஏற்கெனவே உள்ள அறிக்கையில் அச்சிடப்பட்ட எண்ணைப் பயன்படுத்துங்கள். சந்தேகமான செய்தியில் வந்த எண்ணை அழைக்க வேண்டாம்.",
   certNote: "சைபர் சம்பவங்களை Sri Lanka CERT-க்குப் புகாரளிக்கலாம்.",
-  offline: "சரிபார்ப்பை அடைய முடியவில்லை. சிறிது நேரம் காத்திருந்து மீண்டும் முயற்சிக்கவும்.",
+  offline: "இந்த தளத்தில் செய்தி சரிபார்ப்பு இன்னும் இணைக்கப்படவில்லை. வழிகாட்டிகளைப் படிக்கலாம். இந்தப் பக்கம் ஒரு முடிவை உருவாக்காது.",
   switchLanguage: "மொழியை மாற்றவும்",
   largerText: "பெரிய எழுத்து",
   smallerText: "சிறிய எழுத்து",
@@ -486,15 +486,22 @@ export const riskLabel: Record<Risk, Record<Lang, string>> = {
   critical: text("Critical risk – do not proceed", "ඉතා ඉහළ අවදානමක් – ඉදිරියට යන්න එපා", "மிக அதிக ஆபத்து – தொடர வேண்டாம்"),
 };
 
-export const categoryLabel: Record<Category, Record<Lang, string>> = {
-  loan: text("Loan offer", "ණය යෝජනාව", "கடன் சலுகை"),
-  bank: text("Bank impersonation / alert", "බැංකු පණිවිඩයක්", "வங்கி ஆள்மாறாட்டம் / எச்சரிக்கை"),
-  parcel: text("Parcel delivery", "පාර්සල් බෙදාහැරීම", "பார்சல் விநியோகம்"),
-  sms: text("SMS instruction", "SMS උපදෙස්", "குறுஞ்செய்தி அறிவுறுத்தல்"),
-  prize: text("Prize offer", "ත්‍යාග යෝජනාව", "பரிசு சலுகை"),
-  job: text("Job offer", "රැකියා යෝජනාව", "வேலை சலுகை"),
-  investment: text("Investment", "ආයෝජන", "முதலீடு"),
-  impersonation: text("Impersonation", "වෙනත් අයෙකු ලෙස පෙනී සිටීම", "ஆள்மாறாட்டம்"),
+export const categoryLabel: Record<ScamCategory, Record<Lang, string>> = {
+  fake_loan: text("Fake loan", "ව්‍යාජ ණය", "போலி கடன்"),
+  fake_bank_verification: text("Fake bank verification", "ව්‍යාජ බැංකු තහවුරු කිරීම", "போலி வங்கி சரிபார்ப்பு"),
+  postal_impersonation: text("Postal or courier impersonation", "තැපැල් හෝ කුරියර් වංචාව", "தபால் அல்லது கூரியர் ஆள்மாறாட்டம்"),
+  unpaid_customs: text("Unpaid customs duty", "නොගෙවූ රේගු ගාස්තුව", "செலுத்தாத சுங்கக் கட்டணம்"),
+  fake_lottery: text("Fake lottery or prize", "ව්‍යාජ ලොතරැයි ත්‍යාගය", "போலி லாட்டரி அல்லது பரிசு"),
+  fake_government_benefit: text("Fake government benefit", "ව්‍යාජ රජයේ ආධාර", "போலி அரசு உதவி"),
+  fake_job: text("Fake job offer", "ව්‍යාජ රැකියා යෝජනාව", "போலி வேலை வாய்ப்பு"),
+  fake_investment: text("Fake investment", "ව්‍යාජ ආයෝජනය", "போலி முதலீடு"),
+  otp_password_theft: text("OTP or password theft", "OTP හෝ මුරපද සොරකම", "OTP அல்லது கடவுச்சொல் திருட்டு"),
+  whatsapp_impersonation: text("WhatsApp impersonation", "WhatsApp හරහා වෙනත් අයෙකු ලෙස පෙනී සිටීම", "WhatsApp ஆள்மாறாட்டம்"),
+  suspicious_unsubscribe: text("Unsubscribe instruction", "දායකත්වය නැවැත්වීමේ උපදෙස", "சந்தா நிறுத்த அறிவுறுத்தல்"),
+  urgent_payment: text("Urgent payment request", "හදිසි ගෙවීම් ඉල්ලීම", "அவசர கட்டணக் கோரிக்கை"),
+  shortened_url: text("Shortened link", "කෙටි සබැඳිය", "சுருக்கப்பட்ட இணைப்பு"),
+  brand_domain_mismatch: text("Name and link do not match", "නම සහ සබැඳිය නොගැලපේ", "பெயரும் இணைப்பும் பொருந்தவில்லை"),
+  unfamiliar_link: text("Unfamiliar link", "නුහුරු සබැඳිය", "அறிமுகமில்லாத இணைப்பு"),
   other: text("Other / unknown", "වෙනත් / නොදන්නා", "மற்றவை / தெரியாதது"),
 };
 
@@ -508,4 +515,19 @@ export const signalLabel: Record<string, Record<Lang, string>> = {
   reward: text("Unexpected reward or attractive financial offer.", "අනපේක්ෂිත ත්‍යාගයක් හෝ ආකර්ෂණීය මුදල් යෝජනාවක්.", "எதிர்பாராத பரிசு அல்லது கவர்ச்சிகரமான பணச் சலுகை."),
   sms_instruction: text("Unverified instruction to send an SMS.", "තහවුරු නොකළ SMS උපදෙසක්.", "உறுதிப்படுத்தப்படாத குறுஞ்செய்தி அறிவுறுத்தல்."),
   impersonation_chat: text("This looks like a request to trust a new number or send money.", "අලුත් අංකයක් විශ්වාස කිරීමට හෝ මුදල් යැවීමට ඉල්ලීමක් මෙය විය හැක.", "புதிய எண்ணை நம்பி பணம் அனுப்பச் சொல்லும் கோரிக்கை போல் தெரிகிறது."),
+  fake_loan: text("This looks like a fake loan offer.", "මෙය ව්‍යාජ ණය යෝජනාවක් ලෙස පෙනේ.", "இது போலி கடன் சலுகை போல் தெரிகிறது."),
+  fake_bank_verification: text("This looks like a fake bank verification.", "මෙය ව්‍යාජ බැංකු තහවුරු කිරීමක් ලෙස පෙනේ.", "இது போலி வங்கி சரிபார்ப்பு போல் தெரிகிறது."),
+  postal_impersonation: text("This uses a post office or courier name.", "මෙය තැපැල් හෝ කුරියර් නමක් භාවිත කරයි.", "இது தபால் அல்லது கூரியர் பெயரைப் பயன்படுத்துகிறது."),
+  unpaid_customs: text("This asks for a customs payment.", "මෙය රේගු ගාස්තුවක් ඉල්ලයි.", "இது சுங்கக் கட்டணம் கேட்கிறது."),
+  fake_lottery: text("This looks like a fake prize.", "මෙය ව්‍යාජ ත්‍යාගයක් ලෙස පෙනේ.", "இது போலி பரிசு போல் தெரிகிறது."),
+  fake_government_benefit: text("This looks like a fake government benefit.", "මෙය ව්‍යාජ රජයේ ආධාරයක් ලෙස පෙනේ.", "இது போலி அரசு உதவி போல் தெரிகிறது."),
+  fake_job: text("This looks like a fake job offer.", "මෙය ව්‍යාජ රැකියා යෝජනාවක් ලෙස පෙනේ.", "இது போலி வேலை வாய்ப்பு போல் தெரிகிறது."),
+  fake_investment: text("This looks like a fake investment.", "මෙය ව්‍යාජ ආයෝජනයක් ලෙස පෙනේ.", "இது போலி முதலீடு போல் தெரிகிறது."),
+  otp_password_theft: text("This asks for an OTP or password.", "මෙය OTP අංකයක් හෝ මුරපදයක් ඉල්ලයි.", "இது OTP அல்லது கடவுச்சொல்லைக் கேட்கிறது."),
+  whatsapp_impersonation: text("This may be someone pretending to be a relative or friend.", "මෙය ඥාතියෙකු හෝ මිතුරෙකු ලෙස පෙනී සිටීමක් විය හැක.", "இது உறவினர் அல்லது நண்பர் போல் நடிக்கும் ஒருவராக இருக்கலாம்."),
+  suspicious_unsubscribe: text("This looks like an unsubscribe instruction. A real one can look similar.", "මෙය දායකත්වය නැවැත්වීමේ උපදෙසක් ලෙස පෙනේ. සැබෑ එකක්ද මෙවැනිම විය හැක.", "இது சந்தா நிறுத்த அறிவுறுத்தல் போல் தெரிகிறது. உண்மையானதும் இப்படி இருக்கலாம்."),
+  urgent_payment: text("This pushes you to pay.", "මෙය ගෙවීමට බල කරයි.", "இது பணம் செலுத்த அழுத்துகிறது."),
+  shortened_url: text("A shortened link hides the destination.", "කෙටි සබැඳියක් ගමනාන්තය සඟවයි.", "சுருக்கப்பட்ட இணைப்பு சேருமிடத்தை மறைக்கிறது."),
+  brand_domain_mismatch: text("The link does not match the named organization.", "සබැඳිය සඳහන් ආයතනයට නොගැලපේ.", "இணைப்பு சொல்லப்பட்ட நிறுவனத்துடன் பொருந்தவில்லை."),
+  unfamiliar_link: text("The message contains a link. It was not opened.", "පණිවිඩයේ සබැඳියක් ඇත. එය විවෘත කළේ නැත.", "செய்தியில் இணைப்பு உள்ளது. அது திறக்கப்படவில்லை."),
 };

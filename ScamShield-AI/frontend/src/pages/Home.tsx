@@ -5,7 +5,7 @@ import { usePageCopy } from "../content.ts";
 import { useI18n } from "../i18n.ts";
 
 export default function Home() {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const copy = usePageCopy();
 
   return (
@@ -28,6 +28,9 @@ export default function Home() {
             {copy.uploadShot}
           </Link>
         </div>
+        <Link to="/recover" className="mt-4 inline-flex min-h-14 items-center font-bold text-white underline">
+          {lang === "si" ? "දැනටමත් යමක් සිදු වුණාද? ආපසු ලබා ගැනීමේ පියවර" : "Something already happened? Recovery steps"}
+        </Link>
         <p className="mt-5 max-w-2xl text-base break-words text-white">
           {copy.privacyShort}{" "}
           <Link to="/about#privacy" className="font-bold text-white underline">

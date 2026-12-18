@@ -1,7 +1,7 @@
 import { Camera, FileImage } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
-import { checkerReachable, ScanError, scanMessage } from "../api.ts";
+import { analyzeImage, analyzeText, checkerReachable, ScanError } from "../api.ts";
 import { LoadingStatus } from "../components/ui.tsx";
 import { usePageCopy } from "../content.ts";
 import { dataUrlBytes, prepareScreenshot } from "../imageFile.ts";
@@ -24,6 +24,8 @@ export default function Check() {
   const drawing = useRef(false);
   const lastPoint = useRef({ x: 0, y: 0 });
   const generation = useRef(0);
+  const requestId = useRef(0);
+  const abortRef = useRef<AbortController | null>(null);
   const draft = (location.state as { draft?: string } | null)?.draft ?? "";
   const [mode, setMode] = useState<"text" | "image">(params.get("mode") === "image" ? "image" : "text");
   const [channel, setChannel] = useState<Channel>("sms");
@@ -68,14 +70,30 @@ export default function Check() {
   }, [preview]);
 
   useEffect(() => {
-    let active = true;
-    checkerReachable().then((ok) => {
-      if (active) setOffline(!ok);
+    const controller = new AbortController();
+    checkerReachable(controller.signal).then((ok) => {
+      if (!controller.signal.aborted) setOffline(!ok);
     });
     return () => {
-      active = false;
+      controller.abort();
+      abortRef.current?.abort();
     };
   }, []);
+
+  function resetForm() {
+    abortRef.current?.abort();
+    requestId.current += 1;
+    setBusy(false);
+    setMessage("");
+    setImageData("");
+    setPreview("");
+    setImageStatus("");
+    setCovering(false);
+    setPassword("");
+    setConsent(false);
+    setError("");
+    setMode("text");
+  }
 
   function clearImage() {
     generation.current += 1;
@@ -152,17 +170,30 @@ export default function Check() {
       setError(t.invalid);
       return;
     }
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const id = ++requestId.current;
+    const timer = window.setTimeout(() => controller.abort(), 50_000);
     setBusy(true);
     setError("");
     try {
-      const result = await scanMessage({ text, image, channel, demoPassword: password });
+      const shared = { channel, demoPassword: password, consent: true as const, signal: controller.signal };
+      const result = text ? await analyzeText({ ...shared, text }) : await analyzeImage({ ...shared, image });
+      if (id !== requestId.current) return;
       setOffline(false);
       navigate("/result", { state: { result, sourceText: text } });
     } catch (caught) {
+      if (id !== requestId.current || controller.signal.aborted) return;
       if (caught instanceof ScanError && (caught.status === 401 || caught.status === 503)) setAccessOpen(true);
-      setError(t.network);
+      if (caught instanceof ScanError && caught.status === 401) setError(t.errorAccess);
+      else if (caught instanceof ScanError && caught.status === 503) setError(t.errorUnavailable);
+      else if (caught instanceof ScanError && (caught.status === 400 || caught.status === 413)) setError(t.errorRejected);
+      else if (offline || (caught instanceof ScanError && caught.status === 404)) setError(t.offline);
+      else setError(t.network);
     } finally {
-      setBusy(false);
+      window.clearTimeout(timer);
+      if (id === requestId.current) setBusy(false);
     }
   }
 
@@ -327,6 +358,9 @@ export default function Check() {
           </label>
           <button type="submit" disabled={busy} aria-busy={busy} className="min-h-14 rounded-2xl bg-teal px-4 text-lg font-bold text-white disabled:opacity-70">
             {busy ? t.busy : t.check}
+          </button>
+          <button type="button" className="min-h-12 rounded-2xl border border-line bg-white px-4 font-bold" onClick={resetForm}>
+            {t.resetForm}
           </button>
           {error && (
             <p id={errorId} role="alert" className="font-bold break-words text-red-800">

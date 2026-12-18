@@ -1,9 +1,9 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import ResultCard from "../components/ResultCard.tsx";
 import { usePageCopy } from "../content.ts";
-import type { ScanResult } from "../types.ts";
+import type { AnalysisReport } from "../types.ts";
 
-type ResultState = { result?: ScanResult; sourceText?: string };
+type ResultState = { result?: AnalysisReport; sourceText?: string };
 
 export default function Result() {
   const copy = usePageCopy();
