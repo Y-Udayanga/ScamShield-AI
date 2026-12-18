@@ -144,7 +144,16 @@ class Tests(unittest.TestCase):
         self.assertNotIn("iVBORw0KGgo", blob)
 
     def test_health(self):
-        self.assertEqual(route("GET", "/api/health", {}, b"")["statusCode"], 200)
+        health = route("GET", "/api/health", {}, b"")
+        self.assertEqual(health["statusCode"], 200)
+        body = health["body"].lower()
+        self.assertNotIn("key", body)
+        self.assertNotIn("password", body)
+        self.assertNotIn("anthropic", body)
+        self.assertNotIn("access-control-allow-origin", {name.lower() for name in health["headers"]})
+        self.assertEqual(route("POST", "/api/scan", {"content-type": "text/html"}, json.dumps({"consent": True, "text": "hello"}).encode(), False)["statusCode"], 415)
+        self.assertEqual(route("OPTIONS", "/api/analyze/text", {"origin": "https://evil.example"}, b"")["statusCode"], 404)
+        self.assertNotIn("access-control-allow-origin", {name.lower() for name in route("OPTIONS", "/api/analyze/text", {"origin": "https://evil.example"}, b"")["headers"]})
 
     def test_static_and_spa(self):
         page = lambda_handler({"rawPath": "/", "requestContext": {"http": {"method": "GET"}}}, None)
@@ -166,6 +175,9 @@ class Tests(unittest.TestCase):
                 blocked = route("GET", "/../backend/app.py", {}, b"")
                 self.assertEqual(blocked["statusCode"], 404)
                 self.assertNotIn("hidden-secret", blocked["body"])
+                encoded = route("GET", "/%252e%252e/secret.txt", {}, b"")
+                self.assertEqual(encoded["statusCode"], 404)
+                self.assertNotIn("hidden-secret", encoded["body"])
                 secret = route("GET", "/secret.txt", {}, b"")
                 self.assertEqual(secret["statusCode"], 404)
                 self.assertNotIn("hidden-secret", secret["body"])

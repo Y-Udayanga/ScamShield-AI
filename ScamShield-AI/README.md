@@ -4,7 +4,7 @@ A mobile-first checker that helps older adults and people with limited digital l
 
 The React app never holds an API key. Analysis runs in Python. Warning rules always run on this server. If `ANTHROPIC_API_KEY` is set, one Claude Haiku call (`claude-haiku-5-5`) can add context. Bedrock is used only when `ENABLE_BEDROCK=1` and Claude is unavailable or returns invalid JSON: Nova Lite first, then Nova Micro for text only. Images are never sent to Nova Micro. A valid reply stops the chain. There is one attempt per provider, no SDK retry, at most 800 output tokens, and a shared deadline of 20 seconds (capped below the 60 second Lambda timeout). AI may raise the risk level only. It cannot remove a serious warning the rules already found. Sonnet, Opus, and Fable are refused even if a model variable names them.
 
-`AI_SESSION_LIMIT` (default 5) counts model calls in the current process so a local test cannot keep spending. That counter is not durable. Put a server-side quota in place before a public launch. Do not run a paid Claude call until the key is set privately and a test is authorized.
+`AI_SESSION_LIMIT` (default 5) counts model calls in the current process so a local test cannot keep spending. That counter is not durable. This project is a password-protected demonstration. It is not ready for unrestricted public traffic. Do not run a paid Claude call until the key is set privately and a test is authorized. Bedrock stays off unless `ENABLE_BEDROCK` is exactly `1`. Claude is limited to `claude-haiku-5-5`, and Bedrock is limited to Nova Lite and Nova Micro.
 
 Links from a message are shown as inert text. The server does not open, expand, or look up those links. Message text is not written to logs.
 
@@ -49,7 +49,11 @@ Closing the terminal clears the key. For Bedrock, install boto3 in a local envir
 
 A public Function URL needs `DEMO_PASSWORD` of at least 12 characters. Local use works with no password. The browser sends the code in `X-Demo-Password`. That code is not an API key.
 
-## Production shape
+## Password-protected demo shape
+
+This is not a production service for open public traffic. Deployed analysis endpoints stay closed until `DEMO_PASSWORD` is at least 12 characters. The browser sends that code only to the same origin in `X-Demo-Password`. The comparison uses SHA-256 digests so the check does not stop early on the code itself. The React build does not contain API keys.
+
+Each server process also keeps a short in-memory request limit. That limit is not sufficient across Lambda instances: a new instance, or several instances at once, does not share the counter. Use a shared limit before any wider demo. The page waits a few seconds between checks as well.
 
 `scripts/package.ps1` builds `frontend/dist` and writes `ScamShield-Lambda.zip`. The zip contains `app.py`, `engine.py`, `providers.py`, and `static/` (the React build). The Lambda handler serves the React app and `/api` from the same origin. Handler: `app.lambda_handler`. Runtime: Python 3.12. Memory: 256 MB. Timeout: 60 seconds. boto3 is already in the Lambda runtime and is not packed into the zip.
 

@@ -26,6 +26,7 @@ export default function Check() {
   const generation = useRef(0);
   const requestId = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
+  const lastSubmit = useRef(0);
   const draft = (location.state as { draft?: string } | null)?.draft ?? "";
   const [mode, setMode] = useState<"text" | "image">(params.get("mode") === "image" ? "image" : "text");
   const [channel, setChannel] = useState<Channel>("sms");
@@ -170,6 +171,11 @@ export default function Check() {
       setError(t.invalid);
       return;
     }
+    if (Date.now() - lastSubmit.current < 4000) {
+      setError(t.cooldown);
+      return;
+    }
+    lastSubmit.current = Date.now();
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -188,7 +194,8 @@ export default function Check() {
       if (caught instanceof ScanError && (caught.status === 401 || caught.status === 503)) setAccessOpen(true);
       if (caught instanceof ScanError && caught.status === 401) setError(t.errorAccess);
       else if (caught instanceof ScanError && caught.status === 503) setError(t.errorUnavailable);
-      else if (caught instanceof ScanError && (caught.status === 400 || caught.status === 413)) setError(t.errorRejected);
+      else if (caught instanceof ScanError && caught.status === 429) setError(t.cooldown);
+      else if (caught instanceof ScanError && (caught.status === 400 || caught.status === 413 || caught.status === 415)) setError(t.errorRejected);
       else if (offline || (caught instanceof ScanError && caught.status === 404)) setError(t.offline);
       else setError(t.network);
     } finally {

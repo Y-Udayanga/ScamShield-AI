@@ -4,6 +4,8 @@
 __pycache__/
 *.pyc
 .venv/
+venv/
+env/
 *.zip
 node_modules/
 dist/
@@ -11,3 +13,10 @@ dist-package/
 *.tsbuildinfo
 .DS_Store
 Thumbs.db
+credentials
+credentials.json
+*.pem
+*.key
+.aws/
+secrets/
+*.secret

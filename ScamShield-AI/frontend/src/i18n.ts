@@ -73,6 +73,7 @@ export type UiText = {
   errorAccess: string;
   errorUnavailable: string;
   errorRejected: string;
+  cooldown: string;
   providerRules: string;
   providerClaude: string;
   providerNova: string;
@@ -220,6 +221,7 @@ const en: UiText = {
   errorAccess: "The access code was not accepted. Open Demo access code and try again.",
   errorUnavailable: "This demo is not open yet. Ask the person who set it up.",
   errorRejected: "That message or photo could not be checked. Use a PNG or JPG under 2 MB, or type the words.",
+  cooldown: "Please wait a few seconds before checking again.",
   providerRules: "Checked with built-in warning rules. No AI model was used.",
   providerClaude: "Checked with Claude",
   providerNova: "Checked with Amazon Nova",
@@ -319,6 +321,7 @@ const si: UiText = {
   errorAccess: "ප්‍රවේශ කේතය පිළිගත්තේ නැත. ආදර්ශ ප්‍රවේශ කේතය විවෘත කර නැවත උත්සාහ කරන්න.",
   errorUnavailable: "මෙම ආදර්ශය තවම විවෘත නැත. එය සූදානම් කළ අයගෙන් විමසන්න.",
   errorRejected: "මෙම පණිවිඩය හෝ පින්තූරය පරීක්ෂා කළ නොහැක. 2 MB ට අඩු PNG හෝ JPG එකක් යොදන්න, නැතහොත් වචන ටයිප් කරන්න.",
+  cooldown: "නැවත පරීක්ෂා කිරීමට තත්පර කිහිපයක් රැඳී සිටින්න.",
   providerRules: "ඇතුළත අනතුරු ඇඟවීම් නීතිවලින් පරීක්ෂා කළා. AI ආකෘතියක් භාවිත කළේ නැත.",
   providerClaude: "Claude මගින් පරීක්ෂා කළා",
   providerNova: "Amazon Nova මගින් පරීක්ෂා කළා",
@@ -418,6 +421,7 @@ const ta: UiText = {
   errorAccess: "அணுகல் குறியீடு ஏற்கப்படவில்லை. செயல்விளக்க குறியீட்டைத் திறந்து மீண்டும் முயற்சிக்கவும்.",
   errorUnavailable: "இந்த செயல்விளக்கம் இன்னும் திறக்கப்படவில்லை. அதை அமைத்தவரிடம் கேளுங்கள்.",
   errorRejected: "இந்த செய்தியையோ படத்தையோ சரிபார்க்க முடியவில்லை. 2 MB-க்குக் குறைந்த PNG அல்லது JPG பயன்படுத்தவும், அல்லது சொற்களைத் தட்டச்சு செய்யவும்.",
+  cooldown: "மீண்டும் சரிபார்க்க சில வினாடிகள் காத்திருக்கவும்.",
   providerRules: "உள்ளமைந்த எச்சரிக்கை விதிகளால் சரிபார்க்கப்பட்டது. AI மாதிரி பயன்படுத்தப்படவில்லை.",
   providerClaude: "Claude மூலம் சரிபார்க்கப்பட்டது",
   providerNova: "Amazon Nova மூலம் சரிபார்க்கப்பட்டது",

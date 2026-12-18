@@ -89,10 +89,18 @@ function asReport(value: unknown): AnalysisReport {
   };
 }
 
+const COOLDOWN_MS = 4000;
+let lastPost = 0;
+
 async function postAnalyze(path: "/api/analyze/text" | "/api/analyze/image", body: object, input: AnalyzeInput): Promise<AnalysisReport> {
+  if (!path.startsWith("/api/")) throw new ScanError(400);
   if (input.consent !== true) throw new ScanError(400);
+  const now = Date.now();
+  if (now - lastPost < COOLDOWN_MS) throw new ScanError(429);
+  lastPost = now;
   const response = await fetch(path, {
     method: "POST",
+    credentials: "same-origin",
     headers: {
       "Content-Type": "application/json",
       "X-Demo-Password": input.demoPassword,
@@ -114,7 +122,7 @@ export function analyzeImage(input: AnalyzeInput & { image: string }) {
 
 export async function checkerReachable(signal?: AbortSignal): Promise<boolean> {
   try {
-    const response = await fetch("/api/health", { signal });
+    const response = await fetch("/api/health", { credentials: "same-origin", signal });
     return response.ok;
   } catch {
     return false;
