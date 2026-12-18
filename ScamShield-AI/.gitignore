@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+.venv/
+*.zip
+node_modules/
+dist/
+dist-package/
+*.tsbuildinfo
+.DS_Store
+Thumbs.db

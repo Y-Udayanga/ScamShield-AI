@@ -1,0 +1,62 @@
+[
+  {
+    "category": "loan",
+    "text": "Get your LKR 200,000 loan activated in 5 minutes: https://z4ke.com/[redacted]",
+    "expected": "high"
+  },
+  {
+    "category": "sms",
+    "text": "Send an SMS with the text 'SalliFast STOP' to [REDACTED]",
+    "expected": "inconclusive"
+  },
+  {
+    "category": "parcel",
+    "text": "SriLankaPost: We were unable to deliver your order due to unpaid customs duties. Pay online to release your shipment: https://u.to/[redacted]",
+    "expected": "high"
+  },
+  {
+    "category": "bank",
+    "text": "Hsbc.lk - Urgent: Immediate verification is required for your credit cards. Verify now to avoid suspension: https://clk.li/[redacted]",
+    "expected": "critical"
+  },
+  {
+    "category": "parcel",
+    "text": "SLKPOST: We were unable to deliver your order due to unpaid customs duties. Pay online to release your shipment: https://clk.li/[redacted]",
+    "expected": "high"
+  },
+  {
+    "category": "ordinary",
+    "text": "See you at lunch tomorrow.",
+    "expected": "low"
+  },
+  {
+    "category": "prize",
+    "text": "You won a prize. Claim your prize today only: https://bit.ly/example",
+    "expected": "high"
+  },
+  {
+    "category": "job",
+    "text": "Job offer: pay online today only to reserve your interview: https://example.invalid/job",
+    "expected": "medium"
+  },
+  {
+    "category": "investment",
+    "text": "Guaranteed return. Transfer money today only.",
+    "expected": "high"
+  },
+  {
+    "category": "mixed",
+    "text": "Urgent! මුදල් ගෙවන්න. https://example.invalid/pay",
+    "expected": "medium"
+  },
+  {
+    "category": "ambiguous",
+    "text": "Please see the update at https://example.invalid/update",
+    "expected": "inconclusive"
+  },
+  {
+    "category": "ordinary",
+    "text": "හෙට උදේ හමුවෙමු.",
+    "expected": "low"
+  }
+]

@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Nirmala UI", "Iskoola Pota", "Noto Sans Sinhala", system-ui, sans-serif;
+  --color-navy: #0b1f33;
+  --color-ink: #102433;
+  --color-teal: #0e7c74;
+  --color-teal-dark: #0a5c56;
+  --color-paper: #f4f7f8;
+  --color-line: #d5e0e4;
+  --color-mist: #e5f4f2;
+}
+
+html {
+  font-size: 18px;
+}
+
+html.large {
+  font-size: 22px;
+}
+
+html,
+body,
+#root {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background: var(--color-paper);
+}
+
+meter {
+  width: 100%;
+  height: 1.1rem;
+}
+
+meter::-webkit-meter-bar {
+  background: #e6eef0;
+  border: 0;
+  border-radius: 999px;
+}
+
+meter::-webkit-meter-optimum-value {
+  background: #0e7c74;
+  border-radius: 999px;
+}
+
+:focus-visible {
+  outline: 3px solid #c47300;
+  outline-offset: 3px;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}

@@ -1,0 +1,60 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  ScamShield AI supporting resources. Creates the CloudWatch log group,
+  an error metric, and the Lambda execution role. Upload the packaged zip
+  separately so this stack does not need S3, EC2, or a database.
+
+Parameters:
+  BedrockRegion:
+    Type: String
+    Default: us-east-1
+    AllowedPattern: "[a-z]{2}-[a-z]+-\\d"
+
+Resources:
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /aws/lambda/ScamShieldAI
+      RetentionInDays: 14
+
+  ProviderErrorMetric:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref LogGroup
+      FilterPattern: '"provider_unavailable"'
+      MetricTransformations:
+        - MetricNamespace: ScamShield
+          MetricName: ProviderUnavailable
+          MetricValue: "1"
+          DefaultValue: 0
+
+  ExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: ScamShieldLambdaRole
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: BedrockInvokeLimited
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: bedrock:InvokeModel
+                Resource:
+                  - !Sub "arn:aws:bedrock:${BedrockRegion}::foundation-model/amazon.nova-lite-v1:0"
+                  - !Sub "arn:aws:bedrock:${BedrockRegion}::foundation-model/amazon.nova-micro-v1:0"
+
+Outputs:
+  LogGroupName:
+    Value: !Ref LogGroup
+  ExecutionRoleArn:
+    Description: Pass this role to the ScamShieldAI Lambda function.
+    Value: !GetAtt ExecutionRole.Arn

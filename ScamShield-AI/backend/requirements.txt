@@ -1,0 +1,3 @@
+# The AWS Lambda Python 3.12 runtime already includes boto3.
+# Install this locally only when Amazon Bedrock is enabled on this machine.
+boto3>=1.35.0
