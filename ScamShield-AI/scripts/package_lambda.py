@@ -1,6 +1,6 @@
 """Build the React app and zip it with the Lambda handler.
 
-The zip root contains app.py, engine.py, and static/ (the Vite dist folder).
+The zip root contains app.py, engine.py, providers.py, and static/ (the Vite dist folder).
 Lambda's Python 3.12 runtime supplies boto3, so it is not vendored here.
 """
 
@@ -25,6 +25,7 @@ def package():
     with zipfile.ZipFile(OUTPUT, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         archive.write(ROOT / "backend" / "app.py", "app.py")
         archive.write(ROOT / "backend" / "engine.py", "engine.py")
+        archive.write(ROOT / "backend" / "providers.py", "providers.py")
         for path in DIST.rglob("*"):
             if path.is_file() and path.suffix != ".map":
                 archive.write(path, "static/" + path.relative_to(DIST).as_posix())

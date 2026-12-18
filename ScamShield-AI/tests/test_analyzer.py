@@ -14,6 +14,9 @@ SAMPLES = Path(__file__).resolve().parents[1] / "sample-data" / "messages.json"
 
 
 class Tests(unittest.TestCase):
+    def setUp(self):
+        app.reset_ai_session()
+
     def test_examples(self):
         samples = [
             ("Get your LKR 200,000 loan activated in 5 minutes: https://example.invalid/loan", "high"),
@@ -40,7 +43,7 @@ class Tests(unittest.TestCase):
     def test_invalid_input(self):
         for data in (
             {"text": "hello"},
-            {"consent": True, "text": "x" * 2501},
+            {"consent": True, "text": "x" * 4001},
             {"consent": True, "image": "data:image/jpeg;base64,YQ=="},
             {"consent": True},
             {"consent": True, "text": "hello", "channel": "sms\r\nX"},

@@ -7,6 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
+import app
 from app import route
 from engine import REPORT_KEYS, build_report
 
@@ -31,6 +32,9 @@ def post(path, text=None, image=None, cloud=False, headers=None):
 
 
 class EngineTests(unittest.TestCase):
+    def setUp(self):
+        app.reset_ai_session()
+
     def assert_defanged(self, report):
         for url in report["detected_urls"]:
             self.assertTrue(url.startswith("hxxp"))
@@ -180,7 +184,7 @@ class EngineTests(unittest.TestCase):
 
     def test_rejects_bad_input_and_protects_cloud(self):
         self.assertEqual(route("POST", "/api/analyze/text", {}, b"{}", False)["statusCode"], 400)
-        self.assertEqual(post("/api/analyze/text", "x" * 2501)[0], 400)
+        self.assertEqual(post("/api/analyze/text", "x" * 4001)[0], 400)
         raw = base64.b64encode(b"\xff\xd8\xff\xd9").decode()
         self.assertEqual(post("/api/analyze/text", image=f"data:image/jpeg;base64,{raw}")[0], 400)
         self.assertEqual(post("/api/analyze/image", text="hello")[0], 400)

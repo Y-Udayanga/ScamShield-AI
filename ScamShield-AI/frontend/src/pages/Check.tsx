@@ -151,7 +151,7 @@ export default function Check() {
                 id={messageId}
                 ref={messageRef}
                 className="mt-2 min-h-44 w-full max-w-full rounded-xl border border-slate-400 p-3"
-                maxLength={2500}
+                maxLength={4000}
                 value={message}
                 placeholder={t.placeholder}
                 aria-invalid={Boolean(error)}

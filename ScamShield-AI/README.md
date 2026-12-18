@@ -2,7 +2,9 @@
 
 A mobile-first checker that helps older adults and people with limited digital literacy review suspicious SMS, WhatsApp and email messages before they click, pay, or share a code.
 
-The React app never holds an API key. Analysis runs in Python. Warning rules always run on this server. If `ANTHROPIC_API_KEY` is set, Claude can add a second opinion. If `ENABLE_BEDROCK=1`, Amazon Bedrock (Nova Lite, then Nova Micro) can do the same through boto3. AI is allowed to raise the risk level only. It cannot turn a risky message into a safe one.
+The React app never holds an API key. Analysis runs in Python. Warning rules always run on this server. If `ANTHROPIC_API_KEY` is set, one Claude Haiku call (`claude-haiku-5-5`) can add context. Bedrock is used only when `ENABLE_BEDROCK=1` and Claude is unavailable or returns invalid JSON: Nova Lite first, then Nova Micro for text only. Images are never sent to Nova Micro. A valid reply stops the chain. There is one attempt per provider, no SDK retry, at most 800 output tokens, and a shared deadline of 20 seconds (capped below the 60 second Lambda timeout). AI may raise the risk level only. It cannot remove a serious warning the rules already found. Sonnet, Opus, and Fable are refused even if a model variable names them.
+
+`AI_SESSION_LIMIT` (default 5) counts model calls in the current process so a local test cannot keep spending. That counter is not durable. Put a server-side quota in place before a public launch. Do not run a paid Claude call until the key is set privately and a test is authorized.
 
 Links from a message are shown as inert text. The server does not open, expand, or look up those links. Message text is not written to logs.
 
@@ -34,7 +36,7 @@ Open http://localhost:5173. Vite forwards `/api` to http://127.0.0.1:8000. Witho
 
 `scripts/dev.ps1` starts both.
 
-For a real Claude check, set the key in that PowerShell window only. Do not paste it into chat or into a file:
+A paid Claude check waits until you set the key yourself and decide to run it. Set the key in that PowerShell window only. Do not paste it into chat or into a file:
 
 ```powershell
 $secret = Read-Host 'Anthropic API key' -AsSecureString
@@ -49,7 +51,7 @@ A public Function URL needs `DEMO_PASSWORD` of at least 12 characters. Local use
 
 ## Production shape
 
-`scripts/package.ps1` builds `frontend/dist` and writes `ScamShield-Lambda.zip`. The zip contains `app.py`, `engine.py`, and `static/` (the React build). The Lambda handler serves the React app and `/api` from the same origin. Handler: `app.lambda_handler`. Runtime: Python 3.12. Memory: 256 MB. Timeout: 60 seconds. boto3 is already in the Lambda runtime and is not packed into the zip.
+`scripts/package.ps1` builds `frontend/dist` and writes `ScamShield-Lambda.zip`. The zip contains `app.py`, `engine.py`, `providers.py`, and `static/` (the React build). The Lambda handler serves the React app and `/api` from the same origin. Handler: `app.lambda_handler`. Runtime: Python 3.12. Memory: 256 MB. Timeout: 60 seconds. boto3 is already in the Lambda runtime and is not packed into the zip.
 
 `infrastructure/template.yaml` creates the CloudWatch log group `/aws/lambda/ScamShieldAI` (14-day retention), a metric filter for provider failures, and an execution role. The role can write logs and invoke only Amazon Nova Lite and Nova Micro. It does not create EC2, a database, or S3. Deploy the stack, then create the function in the console (or CLI) with that role and upload the zip. Create a Function URL with auth type NONE only for a private demo, and set the environment variables from `.env.example` in the Lambda console. Reserve concurrency at 1 if your quota allows it. Set a billing budget before enabling Bedrock. Budget alerts are not a spending cap.
 

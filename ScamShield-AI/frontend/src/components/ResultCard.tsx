@@ -132,7 +132,7 @@ export default function ResultCard({
           <textarea
             className="mt-3 min-h-32 w-full max-w-full rounded-xl border border-slate-400 bg-white p-3"
             value={ocrText}
-            maxLength={2500}
+            maxLength={4000}
             aria-label={t.ocr}
             onChange={(event) => setOcrText(event.target.value)}
           />
