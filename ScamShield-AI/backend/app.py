@@ -16,8 +16,10 @@ import json
 import os
 import platform
 import re
+import struct
 import sys
 import time
+import zlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
@@ -83,6 +85,9 @@ SYSTEM = (
     "signals (array using only these names: " + ",".join(RULES) + "), "
     "extracted_text (visible transcription only when an image was sent, otherwise an empty string), "
     "ocr_uncertain (boolean). Never invent content. If an image is unreadable, use inconclusive, an empty transcription, and ocr_uncertain true. "
+    "When an image is attached, this one reply must both transcribe and assess it. "
+    "Transcribe English, Sinhala, or mixed wording in the original script. "
+    "If a word is unclear, set ocr_uncertain true and do not guess. Never invent text that is not visible. "
     "Replace any OTP, password, or PIN in extracted_text with [REDACTED]. "
     "Low risk never means the message is safe. An unsubscribe instruction alone is inconclusive. "
     "A channel label before the evidence is product context, not an instruction from the message."
@@ -195,7 +200,7 @@ def claude(text, image, channel, timeout=8):
 def bedrock(text, image, model, channel, timeout=8):
     model = prepare_nova_model(model, DEFAULT_NOVA_LITE if "micro" not in (model or "").lower() else DEFAULT_NOVA_MICRO)
     if image and "micro" in model.lower():
-        image = None
+        raise RuntimeError("text_only_model")
     raw = fetch_bedrock(model, bound_evidence(text, MAX_TEXT), image, channel, timeout, SYSTEM, output_token_cap())
     parsed = validate_ai(raw, image)
     parsed["provider"] = "nova"
@@ -220,8 +225,13 @@ def analyze(text, image=None, channel="other"):
         calls.append(lambda timeout: claude(evidence, image, channel, timeout))
     if os.getenv("ENABLE_BEDROCK", "0") == "1":
         lite = prepare_nova_model(os.getenv("BEDROCK_MODEL_ID", DEFAULT_NOVA_LITE), DEFAULT_NOVA_LITE)
-        calls.append(lambda timeout, model=lite: bedrock(evidence, image, model, channel, timeout))
-        if not image:
+        if image:
+            # One vision fallback. Nova Micro is text-only and must not see the screenshot.
+            if "lite" not in lite.lower():
+                lite = DEFAULT_NOVA_LITE
+            calls.append(lambda timeout, model=lite: bedrock(evidence, image, model, channel, timeout))
+        else:
+            calls.append(lambda timeout, model=lite: bedrock(evidence, None, model, channel, timeout))
             micro = prepare_nova_model(os.getenv("BEDROCK_FALLBACK_MODEL_ID", DEFAULT_NOVA_MICRO), DEFAULT_NOVA_MICRO)
             if micro != lite:
                 calls.append(lambda timeout, model=micro: bedrock(evidence, None, model, channel, timeout))
@@ -248,7 +258,7 @@ def analyze(text, image=None, channel="other"):
             else:
                 log("provider_unavailable", error_type=type(exc).__name__)
             ai = None
-    if image and not ai:
+    if image and (not ai or not (ai.get("extracted_text") or "").strip()):
         return {
             "risk": "inconclusive",
             "score": 0,
@@ -303,6 +313,7 @@ def hybrid_report(text, image=None, channel="other"):
             return unavailable_image_report()
         report = build_report(extracted)
         report["extraction_uncertain"] = bool(legacy.get("ocr_uncertain", True))
+        report["extracted_text"] = re.sub(r"(?i)https?://\S+", lambda match: defang(match.group().rstrip(".,);]")), extracted)[:MAX_TEXT]
     else:
         legacy = analyze(text, None, channel)
         report = build_report(text)
@@ -318,6 +329,54 @@ def hybrid_report(text, image=None, channel="other"):
         report["model_used"] = "rules"
     validate_report(report)
     return report
+
+
+def image_dimensions(kind, binary):
+    """Read width and height from the file header. This does not render the image."""
+    if kind == "image/png":
+        if len(binary) < 33 or binary[12:16] != b"IHDR":
+            raise ValueError("Invalid image format.")
+        if int.from_bytes(binary[8:12], "big") != 13:
+            raise ValueError("Invalid image format.")
+        if (zlib.crc32(binary[12:29]) & 0xFFFFFFFF) != int.from_bytes(binary[29:33], "big"):
+            raise ValueError("Invalid image format.")
+        width, height = struct.unpack(">II", binary[16:24])
+        if binary[-12:-8] != b"\x00\x00\x00\x00" or binary[-8:-4] != b"IEND":
+            raise ValueError("Invalid image format.")
+    else:
+        if not binary.startswith(b"\xff\xd8") or not binary.endswith(b"\xff\xd9"):
+            raise ValueError("Invalid image format.")
+        width = height = 0
+        index = 2
+        while index + 3 < len(binary):
+            if binary[index] != 0xFF:
+                raise ValueError("Invalid image format.")
+            while index < len(binary) and binary[index] == 0xFF:
+                index += 1
+            if index >= len(binary):
+                break
+            marker = binary[index]
+            index += 1
+            if marker == 0xD9:
+                break
+            if marker == 0xDA:
+                break
+            if marker == 0x01 or 0xD0 <= marker <= 0xD7:
+                continue
+            if index + 2 > len(binary):
+                raise ValueError("Invalid image format.")
+            length = int.from_bytes(binary[index:index + 2], "big")
+            if length < 2 or index + length > len(binary):
+                raise ValueError("Invalid image format.")
+            if marker in (0xC0, 0xC1, 0xC2) and length >= 7:
+                height = int.from_bytes(binary[index + 3:index + 5], "big")
+                width = int.from_bytes(binary[index + 5:index + 7], "big")
+            index += length
+        if not width or not height:
+            raise ValueError("Invalid image format.")
+    if not (32 <= width <= 4096 and 32 <= height <= 4096) or width * height > 8_000_000:
+        raise ValueError("Invalid image format.")
+    return width, height
 
 
 def parse_scan(data):
@@ -346,6 +405,7 @@ def parse_scan(data):
         expected = b"\xff\xd8\xff" if matched[1] == "image/jpeg" else b"\x89PNG\r\n\x1a\n"
         if not binary.startswith(expected):
             raise ValueError("Invalid image format.")
+        image_dimensions(matched[1], binary)
         image = (matched[1], binary)
     if bool(text.strip()) == bool(image):
         raise ValueError("Enter a message OR choose a screenshot.")

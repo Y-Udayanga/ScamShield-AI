@@ -37,6 +37,12 @@ export type UiText = {
   example: string;
   pick: string;
   crop: string;
+  imagePreparing: string;
+  imageReady: string;
+  imagePreview: string;
+  removeShot: string;
+  coverDetails: string;
+  coverHelp: string;
   access: string;
   code: string;
   privacy: string;
@@ -64,6 +70,16 @@ export type UiText = {
   invalid: string;
   imageError: string;
   network: string;
+  errorAccess: string;
+  errorUnavailable: string;
+  errorRejected: string;
+  providerRules: string;
+  providerClaude: string;
+  providerNova: string;
+  resetForm: string;
+  claimedOrg: string;
+  requestedAction: string;
+  amounts: string;
   noSignals: string;
   ai: string;
   rules: string;
@@ -167,7 +183,13 @@ const en: UiText = {
   msg: "Your message",
   example: "Try a safe example",
   pick: "Choose a screenshot (PNG or JPG)",
-  crop: "Crop or cover private details before uploading. Images are resized on your device.",
+  crop: "Cover passwords, codes and account numbers on this phone before you continue. The photo is made smaller here and is not saved.",
+  imagePreparing: "Preparing the photo on this phone.",
+  imageReady: "Photo ready. Cover any private details, then confirm consent.",
+  imagePreview: "Screenshot preview",
+  removeShot: "Remove photo",
+  coverDetails: "Cover private details",
+  coverHelp: "Drag your finger over anything you do not want to send.",
   access: "Demo access code (if required)",
   code: "Access code",
   privacy: "I removed private details and agree that my message or image may be sent to Anthropic or AWS for analysis.",
@@ -194,7 +216,17 @@ const en: UiText = {
   placeholder: "Paste your suspicious message here",
   invalid: "Please enter a message or choose an image and confirm consent.",
   imageError: "Could not read this image. Try a different PNG or JPG.",
-  network: "Could not finish the scan. Check your connection and access code.",
+  network: "Could not finish the scan. Check your connection and try again.",
+  errorAccess: "The access code was not accepted. Open Demo access code and try again.",
+  errorUnavailable: "This demo is not open yet. Ask the person who set it up.",
+  errorRejected: "That message or photo could not be checked. Use a PNG or JPG under 2 MB, or type the words.",
+  providerRules: "Checked with built-in warning rules. No AI model was used.",
+  providerClaude: "Checked with Claude",
+  providerNova: "Checked with Amazon Nova",
+  resetForm: "Clear and start again",
+  claimedOrg: "Name used in the message",
+  requestedAction: "What the message asks you to do",
+  amounts: "Amounts mentioned",
   noSignals: "No specific warning signs detected. This does not prove the message is safe.",
   ai: "AI and rule-based assessment",
   rules: "Limited assessment: AI unavailable or not configured; rules only.",
@@ -250,7 +282,13 @@ const si: UiText = {
   msg: "ඔබේ පණිවිඩය",
   example: "උදාහරණයක් බලන්න",
   pick: "පණිවිඩයේ පින්තූරයක් තෝරන්න (PNG හෝ JPG)",
-  crop: "පෞද්ගලික තොරතුරු වසා හෝ කපා ඉවත් කර පින්තූරය ඇතුළත් කරන්න.",
+  crop: "මුරපද, කේත සහ ගිණුම් අංක මෙම දුරකථනයේදීම වසන්න. පින්තූරය මෙහි කුඩා කරයි. එය සුරකින්නේ නැත.",
+  imagePreparing: "පින්තූරය දුරකථනයේ සූදානම් කරමින්.",
+  imageReady: "පින්තූරය සූදානම්. පෞද්ගලික තොරතුරු වසා, එකඟතාව ලබා දෙන්න.",
+  imagePreview: "පින්තූරයේ පෙරදසුන",
+  removeShot: "පින්තූරය ඉවත් කරන්න",
+  coverDetails: "පෞද්ගලික තොරතුරු වසන්න",
+  coverHelp: "යැවීමට අවශ්‍ය නැති දේ මත ඇඟිල්ල ඇදගෙන යන්න.",
   access: "ආදර්ශ යෙදුමේ ප්‍රවේශ කේතය (අවශ්‍ය නම්)",
   code: "ප්‍රවේශ කේතය",
   privacy: "පෞද්ගලික තොරතුරු ඉවත් කළෙමි. පරීක්ෂාව සඳහා පණිවිඩය හෝ පින්තූරය Anthropic හෝ AWS වෙත යැවීමට එකඟ වෙමි.",
@@ -277,7 +315,17 @@ const si: UiText = {
   placeholder: "සැක සහිත පණිවිඩය මෙතැන ඇතුළත් කරන්න",
   invalid: "පණිවිඩයක් හෝ පින්තූරයක් ඇතුළත් කර එකඟතාව ලබා දෙන්න.",
   imageError: "පින්තූරය කියවිය නොහැක. වෙනත් PNG හෝ JPG පින්තූරයක් උත්සාහ කරන්න.",
-  network: "පරීක්ෂාව සම්පූර්ණ කළ නොහැක. සම්බන්ධතාවය සහ ප්‍රවේශ කේතය බලන්න.",
+  network: "පරීක්ෂාව සම්පූර්ණ කළ නොහැක. සම්බන්ධතාවය බලා නැවත උත්සාහ කරන්න.",
+  errorAccess: "ප්‍රවේශ කේතය පිළිගත්තේ නැත. ආදර්ශ ප්‍රවේශ කේතය විවෘත කර නැවත උත්සාහ කරන්න.",
+  errorUnavailable: "මෙම ආදර්ශය තවම විවෘත නැත. එය සූදානම් කළ අයගෙන් විමසන්න.",
+  errorRejected: "මෙම පණිවිඩය හෝ පින්තූරය පරීක්ෂා කළ නොහැක. 2 MB ට අඩු PNG හෝ JPG එකක් යොදන්න, නැතහොත් වචන ටයිප් කරන්න.",
+  providerRules: "ඇතුළත අනතුරු ඇඟවීම් නීතිවලින් පරීක්ෂා කළා. AI ආකෘතියක් භාවිත කළේ නැත.",
+  providerClaude: "Claude මගින් පරීක්ෂා කළා",
+  providerNova: "Amazon Nova මගින් පරීක්ෂා කළා",
+  resetForm: "මකා නැවත පටන් ගන්න",
+  claimedOrg: "පණිවිඩයේ සඳහන් නම",
+  requestedAction: "පණිවිඩය ඉල්ලන දේ",
+  amounts: "සඳහන් මුදල්",
   noSignals: "විශේෂ අවදානම් ලක්ෂණ හමු නොවීය. එය ආරක්ෂිත බවට සහතිකයක් නොවේ.",
   ai: "AI සහ නීති මත පදනම් වූ පරීක්ෂාව",
   rules: "සීමිත පරීක්ෂාවකි: AI නොමැති නිසා නීති පමණක් භාවිත විය.",
@@ -333,7 +381,13 @@ const ta: UiText = {
   msg: "உங்கள் செய்தி",
   example: "ஒரு எடுத்துக்காட்டைப் பார்க்கவும்",
   pick: "திரைப்பிடிப்பைத் தேர்ந்தெடுக்கவும் (PNG அல்லது JPG)",
-  crop: "பதிவேற்றும் முன் தனிப்பட்ட விவரங்களை மறைக்கவும் அல்லது வெட்டவும். படம் உங்கள் சாதனத்திலேயே சிறிதாக்கப்படும்.",
+  crop: "கடவுச்சொல், குறியீடு மற்றும் கணக்கு எண்களை இந்த தொலைபேசியிலேயே மறைக்கவும். படம் இங்கே சிறிதாக்கப்படும். அது சேமிக்கப்படாது.",
+  imagePreparing: "படம் இந்த தொலைபேசியில் தயாராகிறது.",
+  imageReady: "படம் தயார். தனிப்பட்ட விவரங்களை மறைத்து ஒப்புதலை உறுதி செய்யுங்கள்.",
+  imagePreview: "பட முன்னோட்டம்",
+  removeShot: "படத்தை நீக்கு",
+  coverDetails: "தனிப்பட்ட விவரங்களை மறை",
+  coverHelp: "அனுப்ப விரும்பாத இடத்தின் மேல் விரலை இழுக்கவும்.",
   access: "செயல்விளக்க அணுகல் குறியீடு (தேவைப்பட்டால்)",
   code: "அணுகல் குறியீடு",
   privacy: "தனிப்பட்ட விவரங்களை நீக்கிவிட்டேன். பகுப்பாய்வுக்காக என் செய்தி அல்லது படம் Anthropic அல்லது AWS-க்கு அனுப்பப்படலாம் என்று ஒப்புக்கொள்கிறேன்.",
@@ -360,7 +414,17 @@ const ta: UiText = {
   placeholder: "சந்தேகமான செய்தியை இங்கே ஒட்டவும்",
   invalid: "ஒரு செய்தி அல்லது படத்தைச் சேர்த்து ஒப்புதலை உறுதி செய்யுங்கள்.",
   imageError: "இந்த படத்தைப் படிக்க முடியவில்லை. வேறு PNG அல்லது JPG முயற்சிக்கவும்.",
-  network: "சரிபார்ப்பை முடிக்க முடியவில்லை. இணைப்பையும் அணுகல் குறியீட்டையும் பாருங்கள்.",
+  network: "சரிபார்ப்பை முடிக்க முடியவில்லை. இணைப்பைப் பார்த்து மீண்டும் முயற்சிக்கவும்.",
+  errorAccess: "அணுகல் குறியீடு ஏற்கப்படவில்லை. செயல்விளக்க குறியீட்டைத் திறந்து மீண்டும் முயற்சிக்கவும்.",
+  errorUnavailable: "இந்த செயல்விளக்கம் இன்னும் திறக்கப்படவில்லை. அதை அமைத்தவரிடம் கேளுங்கள்.",
+  errorRejected: "இந்த செய்தியையோ படத்தையோ சரிபார்க்க முடியவில்லை. 2 MB-க்குக் குறைந்த PNG அல்லது JPG பயன்படுத்தவும், அல்லது சொற்களைத் தட்டச்சு செய்யவும்.",
+  providerRules: "உள்ளமைந்த எச்சரிக்கை விதிகளால் சரிபார்க்கப்பட்டது. AI மாதிரி பயன்படுத்தப்படவில்லை.",
+  providerClaude: "Claude மூலம் சரிபார்க்கப்பட்டது",
+  providerNova: "Amazon Nova மூலம் சரிபார்க்கப்பட்டது",
+  resetForm: "அழித்து மீண்டும் தொடங்கவும்",
+  claimedOrg: "செய்தியில் சொல்லப்பட்ட பெயர்",
+  requestedAction: "செய்தி கேட்கும் செயல்",
+  amounts: "குறிப்பிட்ட தொகைகள்",
   noSignals: "குறிப்பிட்ட எச்சரிக்கை அறிகுறிகள் இல்லை. இது செய்தி பாதுகாப்பானது என்று நிரூபிக்காது.",
   ai: "AI மற்றும் விதி அடிப்படையிலான மதிப்பீடு",
   rules: "வரையறுக்கப்பட்ட மதிப்பீடு: AI இல்லை; விதிகள் மட்டும் பயன்பட்டன.",

@@ -1,8 +1,10 @@
 import base64
 import json
 import os
+import struct
 import sys
 import unittest
+import zlib
 from pathlib import Path
 from unittest.mock import patch
 
@@ -18,6 +20,15 @@ BANK = "Hsbc.lk - Urgent: Immediate verification is required for your credit car
 POST_BRAND = "SLKPOST: We were unable to deliver your order due to unpaid customs duties. Pay online to release your shipment: hxxps://clk[.]li/lkpost"
 LEGIT_STOP = "Reply STOP to unsubscribe from our weekly newsletter."
 LUNCH = "See you at lunch tomorrow"
+
+
+def sample_png(width=32, height=32):
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+    ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+    rows = b"".join(b"\x00" + (b"\xff\xff\xff" * width) for _ in range(height))
+    return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
 
 
 def post(path, text=None, image=None, cloud=False, headers=None):
@@ -158,8 +169,8 @@ class EngineTests(unittest.TestCase):
         self.assertEqual(unsub["analysis_status"], "hybrid")
 
     def test_image_without_vision_stays_uncertain(self):
-        raw = base64.b64encode(b"\xff\xd8\xff\xd9").decode()
-        image = f"data:image/jpeg;base64,{raw}"
+        raw = base64.b64encode(sample_png()).decode()
+        image = f"data:image/png;base64,{raw}"
         with patch.dict(os.environ, {}, clear=True):
             status, payload = post("/api/analyze/image", image=image)
         self.assertEqual(status, 200)
@@ -169,8 +180,8 @@ class EngineTests(unittest.TestCase):
         self.assertNotIn("safe to click", payload["summary_en"].lower())
 
     def test_image_uses_transcription_without_fetching_links(self):
-        raw = base64.b64encode(b"\xff\xd8\xff\xd9").decode()
-        image = f"data:image/jpeg;base64,{raw}"
+        raw = base64.b64encode(sample_png()).decode()
+        image = f"data:image/png;base64,{raw}"
         seen = {"risk": "high", "category": "loan", "signals": ["link"], "extracted_text": LOAN, "ocr_uncertain": False}
         with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "fake"}, clear=True), patch("app.claude", return_value=(seen, "claude-haiku-5-5")), patch("socket.getaddrinfo", side_effect=AssertionError("dns")) as dns:
             status, payload = post("/api/analyze/image", image=image)
@@ -185,7 +196,7 @@ class EngineTests(unittest.TestCase):
     def test_rejects_bad_input_and_protects_cloud(self):
         self.assertEqual(route("POST", "/api/analyze/text", {}, b"{}", False)["statusCode"], 400)
         self.assertEqual(post("/api/analyze/text", "x" * 4001)[0], 400)
-        raw = base64.b64encode(b"\xff\xd8\xff\xd9").decode()
+        raw = base64.b64encode(sample_png()).decode()
         self.assertEqual(post("/api/analyze/text", image=f"data:image/jpeg;base64,{raw}")[0], 400)
         self.assertEqual(post("/api/analyze/image", text="hello")[0], 400)
         with patch.dict(os.environ, {"DEMO_PASSWORD": "long-demo-code"}, clear=True):

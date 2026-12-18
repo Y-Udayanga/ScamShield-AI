@@ -1,29 +1,12 @@
 import { Camera, FileImage } from "lucide-react";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { checkerReachable, ScanError, scanMessage } from "../api.ts";
 import { LoadingStatus } from "../components/ui.tsx";
 import { usePageCopy } from "../content.ts";
+import { dataUrlBytes, prepareScreenshot } from "../imageFile.ts";
 import { useI18n } from "../i18n.ts";
 import type { Channel } from "../types.ts";
-
-async function resizeImage(file: File): Promise<string> {
-  if (!["image/png", "image/jpeg"].includes(file.type) || file.size > 10_000_000) throw new Error("image");
-  const bitmap = await createImageBitmap(file);
-  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("image");
-  context.fillStyle = "#ffffff";
-  context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  bitmap.close();
-  const output = canvas.toDataURL("image/jpeg", 0.85);
-  if (output.length > 2_666_000) throw new Error("image");
-  return output;
-}
 
 export default function Check() {
   const { t } = useI18n();
@@ -37,6 +20,9 @@ export default function Check() {
   const passwordId = useId();
   const errorId = useId();
   const messageRef = useRef<HTMLTextAreaElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const drawing = useRef(false);
+  const lastPoint = useRef({ x: 0, y: 0 });
   const generation = useRef(0);
   const draft = (location.state as { draft?: string } | null)?.draft ?? "";
   const [mode, setMode] = useState<"text" | "image">(params.get("mode") === "image" ? "image" : "text");
@@ -44,6 +30,8 @@ export default function Check() {
   const [message, setMessage] = useState(draft);
   const [imageData, setImageData] = useState("");
   const [preview, setPreview] = useState("");
+  const [imageStatus, setImageStatus] = useState("");
+  const [covering, setCovering] = useState(false);
   const [password, setPassword] = useState("");
   const [consent, setConsent] = useState(false);
   const [accessOpen, setAccessOpen] = useState(false);
@@ -56,6 +44,30 @@ export default function Check() {
   }, [params]);
 
   useEffect(() => {
+    const next = (location.state as { draft?: string } | null)?.draft;
+    if (!next) return;
+    setMode("text");
+    setMessage(next);
+    setImageData("");
+    setPreview("");
+    setImageStatus("");
+    setCovering(false);
+  }, [location.state]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !preview) return;
+    const image = new Image();
+    image.onload = () => {
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext("2d");
+      context?.drawImage(image, 0, 0);
+    };
+    image.src = preview;
+  }, [preview]);
+
+  useEffect(() => {
     let active = true;
     checkerReachable().then((ok) => {
       if (active) setOffline(!ok);
@@ -65,21 +77,70 @@ export default function Check() {
     };
   }, []);
 
+  function clearImage() {
+    generation.current += 1;
+    setImageData("");
+    setPreview("");
+    setImageStatus("");
+    setCovering(false);
+    setError("");
+  }
+
   async function onFile(file: File | undefined) {
+    if (!file) return;
     const current = ++generation.current;
     setImageData("");
     setPreview("");
+    setCovering(false);
     setError("");
-    if (!file) return;
+    setImageStatus(t.imagePreparing);
     try {
-      const output = await resizeImage(file);
+      const output = await prepareScreenshot(file);
       if (current !== generation.current) return;
       setImageData(output);
       setPreview(output);
       setMode("image");
+      setImageStatus(t.imageReady);
     } catch {
-      if (current === generation.current) setError(t.imageError);
+      if (current === generation.current) {
+        setImageStatus("");
+        setError(t.imageError);
+      }
     }
+  }
+
+  function paint(event: PointerEvent<HTMLCanvasElement>) {
+    if (!covering || !drawing.current) return;
+    const canvas = canvasRef.current;
+    const context = canvas?.getContext("2d");
+    if (!canvas || !context) return;
+    const rect = canvas.getBoundingClientRect();
+    const x = ((event.clientX - rect.left) / rect.width) * canvas.width;
+    const y = ((event.clientY - rect.top) / rect.height) * canvas.height;
+    context.strokeStyle = "#111111";
+    context.lineWidth = Math.max(28, canvas.width / 28);
+    context.lineCap = "round";
+    context.lineJoin = "round";
+    context.beginPath();
+    context.moveTo(lastPoint.current.x, lastPoint.current.y);
+    context.lineTo(x, y);
+    context.stroke();
+    lastPoint.current = { x, y };
+  }
+
+  function finishCover(event: PointerEvent<HTMLCanvasElement>) {
+    if (!drawing.current) return;
+    drawing.current = false;
+    event.currentTarget.releasePointerCapture(event.pointerId);
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const output = canvas.toDataURL("image/jpeg", 0.85);
+    if (dataUrlBytes(output) > 2_000_000) {
+      setError(t.imageError);
+      return;
+    }
+    setImageData(output);
+    setImageStatus(t.imageReady);
   }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -185,14 +246,72 @@ export default function Check() {
                 <FileImage aria-hidden="true" />
                 {t.pick}
               </label>
-              <input id={fileId} className="sr-only" type="file" accept="image/png,image/jpeg" onChange={(event) => void onFile(event.target.files?.[0])} />
+              <input
+                id={fileId}
+                className="sr-only"
+                type="file"
+                accept="image/png,image/jpeg,.png,.jpg,.jpeg"
+                aria-describedby={error ? errorId : undefined}
+                onChange={(event) => {
+                  const selected = event.target.files?.[0];
+                  event.target.value = "";
+                  void onFile(selected);
+                }}
+              />
               <label htmlFor={cameraId} className="mt-2 inline-flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl border border-line bg-paper px-4 font-bold">
                 <Camera aria-hidden="true" />
                 {copy.camera}
               </label>
-              <input id={cameraId} className="sr-only" type="file" accept="image/png,image/jpeg" capture="environment" onChange={(event) => void onFile(event.target.files?.[0])} />
+              <input
+                id={cameraId}
+                className="sr-only"
+                type="file"
+                accept="image/png,image/jpeg,.png,.jpg,.jpeg"
+                capture="environment"
+                onChange={(event) => {
+                  const selected = event.target.files?.[0];
+                  event.target.value = "";
+                  void onFile(selected);
+                }}
+              />
               <p className="mt-2 break-words text-slate-700">{t.crop}</p>
-              {preview && <img src={preview} alt="" className="mt-3 h-auto max-h-72 max-w-full rounded-xl" />}
+              <p role="status" className="mt-2 font-bold break-words">
+                {imageStatus}
+              </p>
+              {preview && (
+                <div className="mt-3 min-w-0">
+                  <canvas
+                    ref={canvasRef}
+                    aria-label={t.imagePreview}
+                    className="h-auto max-h-72 w-full max-w-full touch-none rounded-xl border border-line"
+                    onPointerDown={(event) => {
+                      if (!covering) return;
+                      const canvas = canvasRef.current;
+                      const rect = canvas?.getBoundingClientRect();
+                      if (!canvas || !rect || rect.width === 0) return;
+                      drawing.current = true;
+                      lastPoint.current = {
+                        x: ((event.clientX - rect.left) / rect.width) * canvas.width,
+                        y: ((event.clientY - rect.top) / rect.height) * canvas.height,
+                      };
+                      event.currentTarget.setPointerCapture(event.pointerId);
+                      paint(event);
+                    }}
+                    onPointerMove={paint}
+                    onPointerUp={finishCover}
+                    onPointerCancel={finishCover}
+                  />
+                  <p className="mt-2 break-words">{covering ? t.coverHelp : ""}</p>
+                  <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                    <button type="button" aria-pressed={covering} className="min-h-12 rounded-xl border border-navy bg-white px-3 font-bold" onClick={() => setCovering((value) => !value)}>
+                      {t.coverDetails}
+                    </button>
+                    <button type="button" className="min-h-12 rounded-xl border border-line bg-paper px-3 font-bold" onClick={clearImage}>
+                      {t.removeShot}
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           )}
           <details open={accessOpen} onToggle={(event) => setAccessOpen(event.currentTarget.open)}>

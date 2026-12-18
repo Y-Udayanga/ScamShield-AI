@@ -125,10 +125,10 @@ export default function ResultCard({
         )}
       </section>
 
-      {result.extracted_text && (
+      {(result.extracted_text || result.ocr_uncertain || result.status === "image_unavailable") && (
         <section className="min-w-0 rounded-3xl border border-line bg-white p-4 sm:p-5">
-          <h2 className="text-2xl font-bold">{t.ocr}</h2>
-          <p className="mt-2">{t.review}</p>
+          <h2 className="text-2xl font-bold">{result.status === "image_unavailable" ? t.noImage : t.ocr}</h2>
+          <p className="mt-2">{result.ocr_uncertain ? t.uncertain : t.review}</p>
           <textarea
             className="mt-3 min-h-32 w-full max-w-full rounded-xl border border-slate-400 bg-white p-3"
             value={ocrText}

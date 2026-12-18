@@ -150,12 +150,15 @@ class ProviderTests(unittest.TestCase):
         config_mod.Config = Config
         modules = {"boto3": boto3, "botocore": botocore, "botocore.config": config_mod}
         image = ("image/jpeg", b"\xff\xd8\xff")
+        with self.assertRaises(RuntimeError):
+            app.bedrock("hello", image, "amazon.nova-micro-v1:0", "sms", 5)
+        self.assertEqual(client.converse.call_count, 0)
         with patch.dict(sys.modules, modules):
-            parsed, model = app.bedrock("hello", image, "amazon.nova-micro-v1:0", "sms", 5)
+            parsed, model = app.bedrock("hello", image, "amazon.nova-lite-v1:0", "sms", 5)
         blocks = client.converse.call_args.kwargs["messages"][0]["content"]
-        self.assertEqual(model, "amazon.nova-micro-v1:0")
+        self.assertEqual(model, "amazon.nova-lite-v1:0")
         self.assertEqual(parsed["provider"], "nova")
-        self.assertTrue(all("image" not in block for block in blocks))
+        self.assertTrue(any("image" in block for block in blocks))
         self.assertEqual(captured["config"]["retries"], {"max_attempts": 1, "mode": "standard"})
         self.assertEqual(client.converse.call_args.kwargs["inferenceConfig"]["maxTokens"], 800)
 

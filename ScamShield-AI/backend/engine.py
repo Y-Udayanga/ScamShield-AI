@@ -29,6 +29,7 @@ REPORT_KEYS = (
     "model_used",
     "analysis_status",
     "extraction_uncertain",
+    "extracted_text",
 )
 
 # Visible host only. These names are never passed to a network API.
@@ -491,6 +492,7 @@ def build_report(text):
         "model_used": "rules",
         "analysis_status": "rules_only",
         "extraction_uncertain": False,
+        "extracted_text": "",
     }
     validate_report(report)
     return report
@@ -521,6 +523,7 @@ def unavailable_image_report():
         "model_used": "none",
         "analysis_status": "image_unavailable",
         "extraction_uncertain": True,
+        "extracted_text": "",
     }
     validate_report(report)
     return report
@@ -571,6 +574,7 @@ def validate_report(report):
         "summary_si",
         "model_used",
         "scam_category",
+        "extracted_text",
     ):
         if not isinstance(report[key], str):
             raise ValueError("Analysis report schema is invalid.")
@@ -589,6 +593,7 @@ def validate_report(report):
         [
             report["summary_en"],
             report["summary_si"],
+            report["extracted_text"],
             *report["detected_urls"],
             *report["suspicious_phrases"],
             *report["recommended_actions_en"],

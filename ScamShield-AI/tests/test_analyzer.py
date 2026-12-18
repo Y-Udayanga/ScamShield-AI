@@ -1,3 +1,4 @@
+import base64
 import json
 import os
 import sys
@@ -8,7 +9,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
 import app
-from app import analyze, lambda_handler, parse_scan, route, rules, validate_ai
+from app import analyze, image_dimensions, lambda_handler, parse_scan, route, rules, validate_ai
 
 SAMPLES = Path(__file__).resolve().parents[1] / "sample-data" / "messages.json"
 
@@ -92,6 +93,55 @@ class Tests(unittest.TestCase):
         blob = " ".join(str(call) for call in printed.call_args_list)
         self.assertNotIn("SECRET-PHRASE", blob)
         self.assertIn("scan_complete", blob)
+
+    def test_image_shape_and_one_vision_call(self):
+        import struct
+        import zlib
+
+        def chunk(tag, data):
+            return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag + data) & 0xFFFFFFFF)
+
+        def png(width, height):
+            ihdr = struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)
+            rows = b"".join(b"\x00" + (b"\xff" * (width * 3)) for _ in range(height))
+            return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
+
+        good = png(32, 32)
+        self.assertEqual(image_dimensions("image/png", good), (32, 32))
+        with self.assertRaises(ValueError):
+            image_dimensions("image/png", png(1, 1))
+        with self.assertRaises(ValueError):
+            image_dimensions("image/jpeg", b"\xff\xd8\xff\xd9")
+        encoded = base64.b64encode(good).decode()
+        parsed = parse_scan({"consent": True, "image": f"data:image/png;base64,{encoded}", "channel": "whatsapp"})
+        self.assertEqual(parsed[1][0], "image/png")
+        seen = {"risk": "high", "category": "bank", "signals": ["credential"], "extracted_text": "Verify your card", "ocr_uncertain": True}
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "fake", "ENABLE_BEDROCK": "1", "BEDROCK_MODEL_ID": "amazon.nova-micro-v1:0"}, clear=True), patch("app.claude", return_value=(seen, "claude-haiku-5-5")), patch("app.bedrock") as bedrock:
+            result = analyze("", parsed[1], "sms")
+        self.assertEqual(bedrock.call_count, 0)
+        self.assertEqual(result["provider"], "claude")
+        self.assertEqual(result["attempts"], 1)
+        self.assertTrue(result["ocr_uncertain"])
+        self.assertEqual(result["extracted_text"], "Verify your card")
+        empty = dict(seen, extracted_text="")
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "fake", "ENABLE_BEDROCK": "1"}, clear=True), patch("app.claude", return_value=(empty, "claude-haiku-5-5")), patch("app.bedrock") as bedrock:
+            missed = analyze("", parsed[1], "sms")
+        self.assertEqual(bedrock.call_count, 0)
+        self.assertEqual(missed["status"], "image_unavailable")
+        self.assertEqual(missed["extracted_text"], "")
+        with patch.dict(os.environ, {"ANTHROPIC_API_KEY": "fake", "ENABLE_BEDROCK": "1", "BEDROCK_MODEL_ID": "amazon.nova-micro-v1:0"}, clear=True), patch("app.claude", side_effect=RuntimeError), patch("app.bedrock", return_value=(seen, "amazon.nova-lite-v1:0")) as bedrock:
+            fallback = analyze("", parsed[1], "whatsapp")
+        self.assertEqual(bedrock.call_count, 1)
+        self.assertIsNotNone(bedrock.call_args.args[1])
+        self.assertIn("lite", bedrock.call_args.args[2])
+        self.assertEqual(fallback["provider"], "nova")
+        self.assertEqual(fallback["attempts"], 2)
+        payload = json.dumps({"consent": True, "image": f"data:image/png;base64,{encoded}", "channel": "sms"}).encode()
+        with patch.dict(os.environ, {}, clear=True), patch("builtins.print") as printed:
+            self.assertEqual(route("POST", "/api/scan", {}, payload, False)["statusCode"], 200)
+        blob = " ".join(str(call) for call in printed.call_args_list)
+        self.assertNotIn(encoded[:40], blob)
+        self.assertNotIn("iVBORw0KGgo", blob)
 
     def test_health(self):
         self.assertEqual(route("GET", "/api/health", {}, b"")["statusCode"], 200)
