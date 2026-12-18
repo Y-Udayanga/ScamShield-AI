@@ -92,15 +92,28 @@ function asReport(value: unknown): AnalysisReport {
 const COOLDOWN_MS = 4000;
 let lastPost = 0;
 
-async function postAnalyze(path: "/api/analyze/text" | "/api/analyze/image", body: object, input: AnalyzeInput): Promise<AnalysisReport> {
+function apiBase(): string {
+  const configured = import.meta.env.VITE_API_BASE_URL;
+  if (typeof configured !== "string") return "";
+  const trimmed = configured.trim().replace(/\/+$/, "");
+  if (!/^https?:\/\//i.test(trimmed)) return "";
+  return trimmed;
+}
+
+function apiUrl(path: "/api/health" | "/api/analyze/text" | "/api/analyze/image"): string {
   if (!path.startsWith("/api/")) throw new ScanError(400);
+  return `${apiBase()}${path}`;
+}
+
+async function postAnalyze(path: "/api/analyze/text" | "/api/analyze/image", body: object, input: AnalyzeInput): Promise<AnalysisReport> {
   if (input.consent !== true) throw new ScanError(400);
   const now = Date.now();
   if (now - lastPost < COOLDOWN_MS) throw new ScanError(429);
   lastPost = now;
-  const response = await fetch(path, {
+  const base = apiBase();
+  const response = await fetch(apiUrl(path), {
     method: "POST",
-    credentials: "same-origin",
+    credentials: base ? "omit" : "same-origin",
     headers: {
       "Content-Type": "application/json",
       "X-Demo-Password": input.demoPassword,
@@ -122,7 +135,8 @@ export function analyzeImage(input: AnalyzeInput & { image: string }) {
 
 export async function checkerReachable(signal?: AbortSignal): Promise<boolean> {
   try {
-    const response = await fetch("/api/health", { credentials: "same-origin", signal });
+    const base = apiBase();
+    const response = await fetch(apiUrl("/api/health"), { credentials: base ? "omit" : "same-origin", signal });
     return response.ok;
   } catch {
     return false;
