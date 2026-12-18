@@ -10,7 +10,7 @@ export default function Home() {
 
   return (
     <div className="grid min-w-0 gap-6">
-      <section className="-mx-3 rounded-b-3xl bg-navy px-4 pb-6 pt-2 text-white sm:mx-0 sm:rounded-3xl sm:px-8 sm:py-10">
+      <section className="rounded-3xl bg-navy px-4 py-5 text-white sm:px-8 sm:py-10">
         <p className="text-base font-extrabold tracking-wide text-mint">{t.tag}</p>
         <h1 className="mt-2 max-w-3xl text-4xl font-extrabold leading-tight break-words sm:text-5xl">{t.hero}</h1>
         <p className="mt-3 max-w-2xl text-xl font-bold leading-snug break-words">{copy.tagline}</p>
