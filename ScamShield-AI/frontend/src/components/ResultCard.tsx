@@ -1,42 +1,53 @@
 import { useEffect, useRef, useState } from "react";
+import { CircleHelp, Share2, ShieldAlert, ShieldCheck } from "lucide-react";
+import { usePageCopy } from "../content.ts";
+import HighlightedText from "./HighlightedText.tsx";
 import { categoryLabel, riskLabel, signalLabel, useI18n } from "../i18n.ts";
 import type { ScanResult } from "../types.ts";
 
 const tone: Record<ScanResult["risk"], string> = {
-  critical: "border-red-700 bg-red-50",
-  high: "border-red-700 bg-red-50",
-  medium: "border-amber-700 bg-amber-50",
-  low: "border-teal bg-mist",
-  inconclusive: "border-slate-500 bg-white",
+  critical: "border-red-700 bg-red-50 text-red-950",
+  high: "border-red-700 bg-red-50 text-red-950",
+  medium: "border-amber-700 bg-amber-50 text-amber-950",
+  low: "border-teal bg-mist text-ink",
+  inconclusive: "border-navy bg-white text-ink",
 };
 
 export default function ResultCard({
   result,
+  sourceText,
   onAgain,
   onReview,
 }: {
   result: ScanResult;
+  sourceText: string;
   onAgain: () => void;
   onReview: (text: string) => void;
 }) {
   const { lang, t } = useI18n();
+  const copy = usePageCopy();
   const sectionRef = useRef<HTMLElement>(null);
   const [shareStatus, setShareStatus] = useState("");
   const [ocrText, setOcrText] = useState(result.extracted_text);
-
-  useEffect(() => {
-    sectionRef.current?.focus();
-    sectionRef.current?.scrollIntoView({ block: "start" });
-  }, []);
-  const signals = result.signals.length
-    ? result.signals.map((key) => signalLabel[key]?.[lang] ?? key)
-    : [t.noSignals];
+  const reasons = result.signals.length ? result.signals.map((key) => signalLabel[key]?.[lang] ?? key) : [t.noSignals];
   const status =
     (result.status === "ai" ? `${t.ai} · ${result.model}` : result.status === "rules_only" ? t.rules : t.noImage) +
     (result.ocr_uncertain ? ` · ${t.uncertain}` : "");
+  const markedText = sourceText || result.extracted_text;
+
+  useEffect(() => {
+    sectionRef.current?.focus();
+  }, []);
 
   async function share() {
-    const summary = [ "ScamShield AI", riskLabel[result.risk][lang], categoryLabel[result.category][lang], ...signals, t.r1, t.r2, t.r3, t.foot ].join("\n");
+    const summary = [
+      "ScamShield AI",
+      riskLabel[result.risk][lang],
+      categoryLabel[result.category][lang],
+      ...reasons,
+      ...copy.instructions[result.risk],
+      t.foot,
+    ].join("\n");
     try {
       if (navigator.share) {
         await navigator.share({ text: summary });
@@ -51,88 +62,109 @@ export default function ResultCard({
   }
 
   return (
-    <section
-      ref={sectionRef}
-      tabIndex={-1}
-      aria-live="polite"
-      className={`mt-6 rounded-3xl border-t-8 border p-5 outline-none ${tone[result.risk]}`}
-    >
-      <p className="text-sm font-extrabold tracking-widest text-teal">{t.assessment}</p>
-      <div className="mt-2 flex flex-wrap items-start justify-between gap-3">
-        <h2 className="text-3xl font-extrabold leading-tight">{riskLabel[result.risk][lang]}</h2>
-        <span className="rounded-lg bg-white px-3 py-2 font-bold">{categoryLabel[result.category][lang]}</span>
-      </div>
-      <p className="mt-3">{status}</p>
-      {result.status !== "image_unavailable" && (
-        <p className="text-slate-700">{`${t.score}${result.score}/100`}</p>
+    <article ref={sectionRef} tabIndex={-1} aria-live="polite" className="grid min-w-0 gap-4 outline-none">
+      <section className={`rounded-3xl border-t-8 border p-4 sm:p-5 ${tone[result.risk]}`}>
+        <p className="text-sm font-extrabold tracking-wide">{t.assessment}</p>
+        <div className="mt-3 flex items-start gap-3">
+          <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-white" aria-hidden="true">
+            {result.risk === "low" ? <ShieldCheck className="text-teal" /> : result.risk === "medium" ? <ShieldAlert className="text-amber-700" /> : result.risk === "inconclusive" ? <CircleHelp className="text-navy" /> : <ShieldAlert className="text-red-800" />}
+          </span>
+          <h1 className="min-w-0 text-3xl font-extrabold leading-tight break-words sm:text-4xl">{riskLabel[result.risk][lang]}</h1>
+        </div>
+        <p className="mt-4 inline-flex max-w-full rounded-xl bg-white px-3 py-2 font-bold break-words">{categoryLabel[result.category][lang]}</p>
+        <p className="mt-2 break-words">{status}</p>
+        {result.status !== "image_unavailable" && (
+          <div className={`mt-4 ${result.risk === "critical" || result.risk === "high" ? "risk-hot" : result.risk === "medium" ? "risk-warm" : "risk-calm"}`}>
+            <p className="font-bold">{`${copy.scoreHint}: ${result.score}/100`}</p>
+            <meter className="mt-2" min={0} max={100} value={result.score} aria-label={copy.scoreHint} />
+          </div>
+        )}
+      </section>
+
+      {markedText.trim() && (
+        <section className="min-w-0 rounded-3xl border border-line bg-white p-4 sm:p-5">
+          <h2 className="text-2xl font-bold">{copy.yourMessage}</h2>
+          <p className="mt-3 break-words whitespace-pre-wrap">
+            <HighlightedText text={markedText} phrases={result.phrases} />
+          </p>
+        </section>
       )}
-      <h3 className="mt-4 text-xl font-bold">{t.signs}</h3>
-      <ul className="mt-2 list-disc space-y-2 pl-6">
-        {signals.map((item, index) => (
-          <li key={`${index}-${item}`} className="break-words">
-            {item}
-          </li>
-        ))}
-      </ul>
-      {result.phrases.length > 0 && (
-        <>
-          <h3 className="mt-4 text-xl font-bold">{t.phrases}</h3>
-          <ul className="mt-2 flex flex-wrap gap-2">
-            {result.phrases.map((phrase, index) => (
-              <li key={`${index}-${phrase}`} className="max-w-full break-words rounded-lg bg-amber-100 px-3 py-2 text-amber-950">
-                {phrase}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {result.urls.length > 0 && (
-        <>
-          <h3 className="mt-4 text-xl font-bold">{t.urls}</h3>
-          <ul className="mt-2 space-y-2">
-            {result.urls.map((url) => (
-              <li key={url} className="break-all rounded-lg bg-white px-3 py-2">
-                {url}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+
+      <section className="min-w-0 rounded-3xl border border-line bg-white p-4 sm:p-5">
+        <h2 className="text-2xl font-bold">{t.signs}</h2>
+        <ul className="mt-3 list-disc space-y-2 pl-6">
+          {reasons.map((item, index) => (
+            <li key={`${index}-${item}`} className="break-words">
+              {item}
+            </li>
+          ))}
+        </ul>
+        {result.phrases.length > 0 && (
+          <>
+            <h3 className="mt-5 text-xl font-bold">{t.phrases}</h3>
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {result.phrases.map((phrase, index) => (
+                <li key={`${index}-${phrase}`} className="max-w-full break-words rounded-lg bg-amber-100 px-3 py-2 font-bold text-amber-950">
+                  {phrase}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {result.urls.length > 0 && (
+          <>
+            <h3 className="mt-5 text-xl font-bold">{t.urls}</h3>
+            <ul className="mt-2 space-y-2">
+              {result.urls.map((url) => (
+                <li key={url} className="break-all rounded-lg bg-paper px-3 py-2">
+                  {url}
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+
       {result.extracted_text && (
-        <div className="mt-4">
-          <h3 className="text-xl font-bold">{t.ocr}</h3>
-          <p>{t.review}</p>
+        <section className="min-w-0 rounded-3xl border border-line bg-white p-4 sm:p-5">
+          <h2 className="text-2xl font-bold">{t.ocr}</h2>
+          <p className="mt-2">{t.review}</p>
           <textarea
-            className="mt-2 min-h-32 w-full rounded-xl border border-slate-400 bg-white p-3"
+            className="mt-3 min-h-32 w-full max-w-full rounded-xl border border-slate-400 bg-white p-3"
             value={ocrText}
             maxLength={2500}
             aria-label={t.ocr}
             onChange={(event) => setOcrText(event.target.value)}
           />
-          <button type="button" className="mt-2 min-h-12 rounded-xl border border-line bg-white px-4 font-bold" onClick={() => onReview(ocrText)}>
+          <button type="button" className="mt-3 min-h-12 w-full rounded-xl border border-line bg-white px-4 font-bold sm:w-auto" onClick={() => onReview(ocrText)}>
             {t.edit}
           </button>
-        </div>
+        </section>
       )}
-      <div className="mt-4 rounded-2xl bg-white p-4">
-        <h3 className="text-xl font-bold">{t.next}</h3>
-        <ul className="mt-2 list-disc space-y-2 pl-6">
-          <li>{t.r1}</li>
-          <li>{t.r2}</li>
-          <li>{t.r3}</li>
-        </ul>
-      </div>
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-        <button type="button" className="min-h-12 flex-1 rounded-xl border border-line bg-white px-4 font-bold" onClick={share}>
-          {t.share}
+
+      <section className="min-w-0 rounded-3xl bg-navy p-4 text-white sm:p-5">
+        <h2 className="text-2xl font-bold">{copy.instructionsTitle}</h2>
+        <ol className="mt-3 list-decimal space-y-3 pl-6">
+          {copy.instructions[result.risk].map((step) => (
+            <li key={step} className="break-words">
+              {step}
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <button type="button" className="inline-flex min-h-14 items-center justify-center gap-2 rounded-2xl border border-navy bg-white px-4 font-bold text-navy" onClick={() => void share()}>
+          <Share2 aria-hidden="true" />
+          {copy.shareFamily}
         </button>
-        <button type="button" className="min-h-12 flex-1 rounded-xl bg-teal px-4 font-bold text-white" onClick={onAgain}>
-          {t.again}
+        <button type="button" className="min-h-14 rounded-2xl bg-teal px-4 font-bold text-white" onClick={onAgain}>
+          {copy.scanAnother}
         </button>
       </div>
-      <p role="status" className="mt-3 font-bold">
+      <p role="status" className="font-bold break-words">
         {shareStatus}
       </p>
-    </section>
+    </article>
   );
 }

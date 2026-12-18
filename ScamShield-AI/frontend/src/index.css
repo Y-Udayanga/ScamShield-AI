@@ -31,6 +31,8 @@ body {
   font-family: var(--font-sans);
   color: var(--color-ink);
   background: var(--color-paper);
+  overflow-wrap: break-word;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 meter {
@@ -47,6 +49,14 @@ meter::-webkit-meter-bar {
 meter::-webkit-meter-optimum-value {
   background: #0e7c74;
   border-radius: 999px;
+}
+
+.risk-hot meter::-webkit-meter-optimum-value {
+  background: #9f1d1d;
+}
+
+.risk-warm meter::-webkit-meter-optimum-value {
+  background: #a16207;
 }
 
 :focus-visible {
