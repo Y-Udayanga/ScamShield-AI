@@ -40,7 +40,7 @@ export function LanguageSwitch() {
           type="button"
           aria-pressed={current === option.id}
           aria-label={option.label}
-          className={`h-9 min-w-8 whitespace-nowrap rounded-lg px-1.5 text-sm font-bold sm:h-12 sm:min-w-0 sm:rounded-xl sm:px-3 sm:text-base ${current === option.id ? "bg-navy text-white" : "bg-white text-navy"}`}
+          className={`h-8 min-w-7 whitespace-nowrap rounded-md px-1 text-xs font-bold sm:h-12 sm:min-w-0 sm:rounded-xl sm:px-3 sm:text-base ${current === option.id ? "bg-navy text-white" : "bg-white text-navy"}`}
           onClick={() => setLang(option.id)}
         >
           <span className="sm:hidden">{option.id === "en" ? "EN" : "සිං"}</span>
@@ -64,7 +64,7 @@ export function TextSizeButton() {
     <div className="flex shrink-0 items-center rounded-xl bg-white p-0.5 sm:rounded-2xl sm:p-1" role="group" aria-label={t.largerText}>
       <button
         type="button"
-        className="grid h-9 w-9 place-items-center rounded-lg text-base font-bold text-navy disabled:opacity-40 sm:h-12 sm:w-12 sm:rounded-xl sm:text-xl"
+        className="grid h-8 w-8 place-items-center rounded-md text-sm font-bold text-navy disabled:opacity-40 sm:h-12 sm:w-12 sm:rounded-xl sm:text-xl"
         aria-label={t.smallerText}
         disabled={index <= 0}
         onClick={() => step(-1)}
@@ -79,7 +79,7 @@ export function TextSizeButton() {
       </span>
       <button
         type="button"
-        className="grid h-9 w-9 place-items-center rounded-lg text-base font-bold text-navy disabled:opacity-40 sm:h-12 sm:w-12 sm:rounded-xl sm:text-xl"
+        className="grid h-8 w-8 place-items-center rounded-md text-sm font-bold text-navy disabled:opacity-40 sm:h-12 sm:w-12 sm:rounded-xl sm:text-xl"
         aria-label={t.largerText}
         aria-pressed={fontSize > 18}
         disabled={index >= FONT_SIZES.length - 1}

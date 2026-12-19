@@ -21,7 +21,7 @@ function navClass({ isActive }: { isActive: boolean }) {
 }
 
 function tabClass({ isActive }: { isActive: boolean }) {
-  return `flex min-h-12 min-w-0 flex-col items-center justify-center gap-0.5 px-0.5 py-1 text-center text-[0.7rem] font-bold leading-tight ${
+  return `grid h-14 min-w-0 grid-rows-[1.25rem_auto] place-items-center content-center gap-0.5 px-0.5 text-center text-[0.7rem] font-bold leading-none ${
     isActive ? "text-white" : "text-white/70"
   }`;
 }
@@ -63,17 +63,18 @@ export default function Layout() {
         {t.skip}
       </a>
       <header className="sticky top-0 z-10 bg-navy pt-[env(safe-area-inset-top)] text-white">
-        <div className="mx-auto flex w-full max-w-5xl flex-wrap items-center justify-between gap-1.5 px-3 py-2 sm:flex-nowrap sm:px-4 sm:py-3">
-          <NavLink to="/" className="flex shrink-0 items-center gap-2 font-extrabold text-white no-underline sm:min-w-0 sm:flex-1 sm:gap-3">
-            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-teal text-white sm:h-12 sm:w-12 sm:rounded-2xl" aria-hidden="true">
-              <ShieldCheck size={20} />
+        <div className="mx-auto flex w-full max-w-5xl flex-nowrap items-center gap-1.5 px-2.5 py-2 sm:gap-3 sm:px-4 sm:py-3">
+          <NavLink to="/" className="flex min-w-0 flex-1 items-center gap-1.5 font-extrabold text-white no-underline sm:gap-3">
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-teal text-white sm:h-12 sm:w-12 sm:rounded-2xl" aria-hidden="true">
+              <ShieldCheck size={18} className="sm:hidden" />
+              <ShieldCheck size={22} className="hidden sm:block" />
             </span>
-            <span className="whitespace-nowrap text-base leading-none sm:text-lg sm:leading-tight">
+            <span className="min-w-0 truncate text-[0.8125rem] leading-none sm:text-lg sm:leading-tight">
               ScamShield AI
               <small className="hidden text-base font-bold text-mint sm:block">Sri Lanka</small>
             </span>
           </NavLink>
-          <div className="ml-auto flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             <LanguageSwitch />
             <TextSizeButton />
           </div>
@@ -104,7 +105,7 @@ export default function Layout() {
           return (
             <NavLink key={link.to} to={link.to} end={link.end} className={tabClass}>
               <Icon aria-hidden="true" size={18} className="shrink-0" />
-              <span className="line-clamp-2 max-w-full">{labels[link.labelKey]}</span>
+              <span className="w-full truncate text-center">{labels[link.labelKey]}</span>
             </NavLink>
           );
         })}
